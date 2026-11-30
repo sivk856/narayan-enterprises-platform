@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     const invoiceType = body.invoiceType === "GST" ? "GST" : "NON_GST";
     const customerId = typeof body.customerId === "string" && body.customerId ? body.customerId : null;
     const discount = Number(body.discountTotal ?? 0);
-    const amountPaid = Number(body.amountPaid ?? 0);
+    const amountPaid = Number(body.amountPaid ?? 0);\n    const paymentMethod = String(body.paymentMethod || "CASH");\n    const paymentReference = String(body.paymentReference || "").trim() || null;\n    if (!["CASH","UPI","CARD","BANK_TRANSFER","OTHER"].includes(paymentMethod)) {\n      return NextResponse.json({ error: "Choose a valid payment method." }, { status: 400 });\n    }
 
     if (!Array.isArray(items) || items.length < 1 || items.length > 100) {
       return NextResponse.json({ error: "Add between 1 and 100 invoice items." }, { status: 400 });
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       [session.businessId, customerId, invoiceNumber, invoiceType, subtotal, discount, taxTotal, grandTotal, amountPaid, status]
     );
 
-    for (const item of resolvedItems) {
+    if (amountPaid > 0) {\n      await client.query(\n        "INSERT INTO invoice_payments(business_id,invoice_id,amount,method,reference,received_by) VALUES($1,$2,$3,$4,$5,$6)",\n        [session.businessId, invoice.rows[0].id, amountPaid, paymentMethod, paymentReference, session.userId]\n      );\n    }\n\n    for (const item of resolvedItems) {
       if (item.productId) {
         const stockUpdate = await client.query(
           "UPDATE products SET stock_quantity = stock_quantity - $1 WHERE id = $2 AND business_id = $3 AND stock_quantity >= $1 RETURNING id",
