@@ -1,20 +1,46 @@
-# Database setup — M/S NARAYAN ENTERPRISES
+# Database and authentication setup — M/S NARAYAN ENTERPRISES
 
-The SQL in [schema.sql](./schema.sql) is the initial PostgreSQL data model for businesses, users, memberships, customers, suppliers, products, purchases, invoices, expenses, event bookings and audit logs.
+## Implemented in source
 
-## Current status
+- PostgreSQL connection pool using `DATABASE_URL` (server-side only).
+- Signup creates a business, owner user and OWNER membership in one transaction.
+- Passwords are hashed with bcrypt; plain-text passwords are never stored.
+- Login issues a signed JWT in an HTTP-only, SameSite=Lax cookie.
+- Logout clears the session cookie; `/api/auth/me` checks the current session.
+- Customer list/create API scopes all records to the business ID in the verified session.
+- Customer creation is restricted to OWNER and ADMIN and writes an audit event.
 
-- The SQL schema is committed, but has **not** been applied to Neon.
-- The deployed preview still stores its demo records in each browser's localStorage.
-- There is no server-side sign-in, tenant authorization, payment processing or production data protection yet.
-- Do not enter real customer, GST, financial or payment records in the preview.
+## Important deployment state
 
-## Apply the schema when ready
+The API code is committed, but it is **not ready for real accounts until the database schema and secrets are configured**. The running preview still has browser-local demo modules; the new APIs do not automatically migrate those demo records.
 
-1. Open the Neon project dashboard and select the SQL Editor for the intended project.
-2. Review `schema.sql` in this repository before running it.
-3. Run it only in the dedicated Narayan Enterprises database, never in an unrelated database.
-4. Keep the connection string private. Do not paste it into GitHub, source files, screenshots or chat.
-5. Add it to the Render service's Environment settings as `DATABASE_URL` using the Render dashboard's secret environment-variable field.
+## Configure for the free Render + Neon setup
 
-**Important:** Setting `DATABASE_URL` and applying the schema alone will not connect the current UI to the database. The API layer, password hashing, session/JWT validation, tenant scoping, role checks, audit events, migrations and security tests must be implemented before real data is used. The current SQL is a schema foundation, not a complete security boundary.
+1. Open the dedicated Neon project and its SQL Editor.
+2. Review and execute `schema.sql` in that project. Do not run it in an unrelated database.
+3. In Neon, copy the pooled connection string. Keep it private.
+4. Open the Render service Environment page and add:
+   - `DATABASE_URL` = Neon pooled connection string (secret).
+   - `JWT_SECRET` = a cryptographically random secret of at least 32 characters.
+5. Save the environment changes and wait for Render to redeploy.
+6. Test signup with a throwaway test account, then sign in, inspect `/api/auth/me`, create a test customer and confirm that the row is stored in the correct business.
+7. Delete test data before any real business use.
+
+Generate a JWT secret in a trusted password manager or with a secure local generator. Never paste database passwords or JWT secrets into chat, GitHub, source code, screenshots or a public issue.
+
+## API endpoints
+
+- `POST /api/auth/signup`: fullName, businessName, email or mobile, password (minimum 10 characters).
+- `POST /api/auth/login`: identity (email/mobile), password.
+- `POST /api/auth/logout`: clears session cookie.
+- `GET /api/auth/me`: returns authenticated user and tenant context.
+- `GET /api/business/customers`: authenticated tenant's customer list.
+- `POST /api/business/customers`: OWNER/ADMIN only; name, mobile, optional alternateMobile.
+
+## Security and production limitations
+
+This is an initial authentication milestone, not a production security certification. Before real customer, GST or payment data is used, add rate limiting and login lockout, password reset and email/mobile verification, CSRF/origin tests, stronger role/permission enforcement for every module, session revocation, database migrations, tenant isolation tests, backups/restore drills, monitoring, privacy/terms and a security review. Configure a strong JWT secret and restrict database access. Do not expose `DATABASE_URL` or `JWT_SECRET` to browser variables such as `NEXT_PUBLIC_*`.
+
+## Schema
+
+See [schema.sql](./schema.sql) for the initial tenant-aware relational model. The SQL file must be applied before the API can read or write business data.
