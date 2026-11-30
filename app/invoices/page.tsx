@@ -17,6 +17,7 @@ export default function InvoicesPage() {
   const [invoiceType, setInvoiceType] = useState("NON_GST");
   const [discount, setDiscount] = useState("0");
   const [paid, setPaid] = useState("0");
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [lines, setLines] = useState<Line[]>([blankLine()]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,7 +60,7 @@ export default function InvoicesPage() {
       const response = await fetch("/api/business/invoices", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerId: customerId || null, invoiceType, discountTotal: Number(discount), amountPaid: Number(paid),
+          customerId: customerId || null, invoiceType, discountTotal: Number(discount), amountPaid: Number(paid), paymentMethod,
           items: lines.map(line => ({ productId: line.productId || null, description: line.description, quantity: Number(line.quantity), unitPrice: Number(line.unitPrice), taxRate: Number(line.taxRate) })),
         }),
       });
@@ -94,6 +95,7 @@ export default function InvoicesPage() {
         <button type="button" className="cta" onClick={() => setLines(v => [...v, blankLine()])}>+ Add another item</button>
         <label>Discount (₹)<input type="number" min="0" step="0.01" value={discount} onChange={e => setDiscount(e.target.value)} /></label>
         <label>Payment received (₹)<input type="number" min="0" step="0.01" value={paid} onChange={e => setPaid(e.target.value)} /></label>
+        {Number(paid) > 0 && <label>Payment method<select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option><option value="OTHER">Other</option></select></label>}
         <div className="card"><p>Subtotal: <b>{inr(subtotal)}</b></p>{invoiceType === "GST" && <p>GST: <b>{inr(tax)}</b></p>}<p>Discount: <b>{inr(discount)}</b></p><h2>Total: {inr(total)}</h2><p>Balance: <b>{inr(Math.max(0, total - Number(paid || 0)))}</b></p></div>
         <button className="cta" disabled={busy}>{busy ? "Saving invoice..." : "Save invoice & update stock"}</button>
       </form>}
