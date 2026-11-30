@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPool } from "../../../../../lib/db";
-import { readSession } from "../../../../../lib/auth";
+import { getPool } from "../../../../lib/db";
+import { readSession } from "../../../../lib/auth";
 export const runtime="nodejs";
 export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}){
  const session=await readSession(req);if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
