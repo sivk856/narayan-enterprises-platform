@@ -14,7 +14,7 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}
     LEFT JOIN customers c ON c.id=i.customer_id AND c.business_id=i.business_id
     WHERE i.id=$1 AND i.business_id=$2`,[id,session.businessId]);
   if(!inv.rowCount)return NextResponse.json({error:"Invoice not found."},{status:404});
-  const items=await getPool().query("SELECT description,quantity,unit_price,tax_rate,line_total FROM invoice_items WHERE invoice_id=$1 AND business_id=$2 ORDER BY id",[id,session.businessId]);
+  const items=await getPool().query("SELECT id,product_id,description,quantity,unit_price,tax_rate,line_total FROM invoice_items WHERE invoice_id=$1 AND business_id=$2 ORDER BY id",[id,session.businessId]);
   return NextResponse.json({invoice:inv.rows[0],items:items.rows});
  }catch(e){console.error("invoice detail failed",e);return NextResponse.json({error:"Could not load invoice details."},{status:503})}
 }
