@@ -102,7 +102,7 @@ export default function InvoicesPage() {
     </article>
     <article className="card" style={{ marginTop: 16 }}>
       <div className="entry"><h2>Recent invoices ({invoices.length})</h2><button className="cta" onClick={() => void load()}>Refresh</button></div>
-      {invoices.length ? invoices.map(invoice => <div className="entry" key={invoice.id}><div><b>{invoice.invoice_number}</b><p className="muted">{invoice.customer_name || "Walk-in"} · {new Date(invoice.invoice_date).toLocaleDateString("en-IN")} · {invoice.invoice_type}</p></div><div><b>{inr(invoice.grand_total)}</b><p className="muted">{invoice.status} · Paid {inr(invoice.amount_paid)}</p></div></div>) : <p className="muted">No invoices yet.</p>}
+      {invoices.length ? invoices.map(invoice => <div className="entry" key={invoice.id}><div><b>{invoice.invoice_number}</b><p className="muted">{invoice.customer_name || "Walk-in"} · {new Date(invoice.invoice_date).toLocaleDateString("en-IN")} · {invoice.invoice_type}</p></div><div><b>{inr(invoice.grand_total)}</b><p className="muted">{invoice.status} · Paid {inr(invoice.amount_paid)}</p><p><a href={"/invoices/"+invoice.id}>View / Print PDF →</a></p></div></div>) : <p className="muted">No invoices yet.</p>}
     </article>
     <p className="muted">Demo milestone: invoice listing and creation are database-backed. GST rates must be selected and verified by the business; PDF/print and refunds are separate upcoming tasks. Requires Neon connection and schema.</p>
     <a href="/dashboard">← Dashboard</a>
