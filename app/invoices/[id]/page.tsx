@@ -1,0 +1,17 @@
+"use client";
+import {useParams} from "next/navigation";
+import {useEffect,useState} from "react";
+type Data={invoice:any;items:any[]};
+const inr=(v:string|number)=>Number(v||0).toLocaleString("en-IN",{style:"currency",currency:"INR"});
+export default function InvoicePrintPage(){
+ const params=useParams<{id:string}>();const [data,setData]=useState<Data|null>(null);const [error,setError]=useState("");
+ useEffect(()=>{if(!params.id)return;fetch("/api/business/invoices/"+encodeURIComponent(params.id),{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error||"Invoice unavailable");setData(d)}).catch(e=>setError(e instanceof Error?e.message:"Unable to load invoice"))},[params.id]);
+ if(error)return <main className="wrap"><p role="alert">{error}</p><a href="/invoices">Back to billing</a></main>;
+ if(!data)return <main className="wrap"><p>Loading invoice...</p></main>;
+ const i=data.invoice;
+ return <main className="wrap"><div className="entry no-print"><a href="/invoices">← Billing</a><button className="cta" onClick={()=>window.print()}>Print / Save PDF</button></div><article className="card invoice-paper" style={{marginTop:18,padding:28}}>
+ <div className="entry"><div><h1>{i.business_name}</h1><p>{i.business_address||""}</p><p>{i.business_phone||""} {i.business_email||""}</p>{i.gstin&&<p>GSTIN: {i.gstin}</p>}</div><div style={{textAlign:"right"}}><h2>TAX INVOICE</h2><b>{i.invoice_number}</b><p>{new Date(i.invoice_date).toLocaleDateString("en-IN")}</p><p>{i.invoice_type}</p></div></div>
+ <hr/><h3>Bill To</h3><b>{i.customer_name||"Walk-in Customer"}</b><p>{i.customer_mobile||""}</p><p>{i.customer_address||""}</p>
+ <table style={{width:"100%",borderCollapse:"collapse",marginTop:20}}><thead><tr><th style={{textAlign:"left",borderBottom:"1px solid #999",padding:8}}>Description</th><th style={{textAlign:"right",borderBottom:"1px solid #999",padding:8}}>Qty</th><th style={{textAlign:"right",borderBottom:"1px solid #999",padding:8}}>Rate</th><th style={{textAlign:"right",borderBottom:"1px solid #999",padding:8}}>Tax</th><th style={{textAlign:"right",borderBottom:"1px solid #999",padding:8}}>Amount</th></tr></thead><tbody>{data.items.map((x,n)=><tr key={n}><td style={{padding:8,borderBottom:"1px solid #ddd"}}>{x.description}</td><td style={{textAlign:"right",padding:8,borderBottom:"1px solid #ddd"}}>{x.quantity}</td><td style={{textAlign:"right",padding:8,borderBottom:"1px solid #ddd"}}>{inr(x.unit_price)}</td><td style={{textAlign:"right",padding:8,borderBottom:"1px solid #ddd"}}>{x.tax_rate}%</td><td style={{textAlign:"right",padding:8,borderBottom:"1px solid #ddd"}}>{inr(x.line_total)}</td></tr>)}</tbody></table>
+ <div style={{marginLeft:"auto",maxWidth:300,marginTop:20}}><p>Subtotal: <b>{inr(i.subtotal)}</b></p><p>Discount: <b>{inr(i.discount_total)}</b></p><p>Tax: <b>{inr(i.tax_total)}</b></p><h2>Total: {inr(i.grand_total)}</h2><p>Paid: {inr(i.amount_paid)}</p><p>Balance: <b>{inr(Number(i.grand_total)-Number(i.amount_paid))}</b></p><p>Status: {i.status}</p></div><hr/><p style={{textAlign:"center"}}>Thank you for your business.</p></article><style jsx global>{`@media print{body{background:white!important}.wrap{max-width:none!important;padding:0!important}.invoice-paper{border:0!important;box-shadow:none!important;margin:0!important}.no-print{display:none!important}a{color:black;text-decoration:none}}`}</style></main>
+}
