@@ -2,7 +2,8 @@
 import {useEffect,useMemo,useState} from "react";
 type Customer={id:number,name:string,mobile:string,altMobile:string};
 type Product={id:number,name:string,price:number,stock:number};
-type Bill={id:number,customer:string,item:string,qty:number,total:number,date:string};\ntype Expense={id:number,title:string,category:string,amount:number,date:string,note:string};
+type Bill={id:number,customer:string,item:string,qty:number,total:number,date:string};
+type Expense={id:number,title:string,category:string,amount:number,date:string,note:string};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
 export default function BusinessWorkspace(){
  const [tab,setTab]=useState("overview"); const [search,setSearch]=useState("");
