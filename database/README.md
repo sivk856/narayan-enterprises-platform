@@ -20,6 +20,10 @@ It uses a PostgreSQL advisory lock and records applied migration IDs plus SHA-25
 
 The command requires `DATABASE_URL` and does not run automatically during web-service startup. This is intentional: schema changes must be explicitly applied and verified, not silently run on every application boot.
 
+## Health and readiness
+
+`GET /api/health` performs a lightweight database check and verifies that the core `businesses`, `users`, and `memberships` tables exist. It returns HTTP 200 only when the core schema is present; otherwise it returns HTTP 503 with a non-sensitive status. It never returns connection strings or raw database errors.
+
 ## Important
 
 - Back up the database before applying migrations to a database containing important data.
