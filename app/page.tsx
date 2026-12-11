@@ -1,3 +1,51 @@
 import Link from "next/link";
-const items=[["Business Management","Customers, stock, billing and reports","/business"],["Wedding & Event Booking","Bookings, dates and advance tracking","/bookings"],["Customer Portal","Orders and booking history","/business"],["WhatsApp SaaS","Keyword reply rules and message simulator preview","/whatsapp"],["News & Blogging","Article drafts and local publishing workflow","/news"],["Online Tools Hub","GST, EMI and interest calculators","/tools"],["Marketing Automation","Campaign drafts and publishing calendar planner","/marketing"],["AI Brand Studio","Business identity and color kit preview","/brand"],["Digital Catalog","Products and services catalog preview","/catalog"]];
-export default function Home(){return <main className="wrap"><section className="hero"><span className="pill">Live development preview</span><h1>M/S NARAYAN ENTERPRISES</h1><p>Unified business management and SaaS platform</p><p>Mobile-friendly platform • Built in development phases</p><Link className="cta" href="/business">Open Business Workspace →</Link> <Link className="cta" href="/signup">Create account</Link> <Link className="cta" href="/login">Sign in</Link></section><section className="grid">{items.map(([name,desc,url],i)=><article className="card" key={name}><h3>{String(i+1).padStart(2,"0")} · {name}</h3><p className="muted">{desc}</p>{url!== "#" ? <Link href={url}>Open module →</Link>:<span className="muted">In development</span>}</article>)}</section><p className="muted">Development preview only. Do not enter real customer, financial or payment data until server-side authentication, database and security controls are enabled.</p></main>}
+
+const items = [
+  ["Business Management","Customers, stock, billing, purchases and reports","/business","Core workspace"],
+  ["Wedding & Event Booking","Capture event details, services and advances","/bookings","Booking module"],
+  ["Customer Portal","Customer-facing account and order journey","/business","Preview"],
+  ["WhatsApp SaaS","Messaging workflow and reply-rule preview","/whatsapp","Preview"],
+  ["News & Blogging","Article drafting and publishing workspace","/news","Preview"],
+  ["Online Tools Hub","Business calculators and utility tools","/tools","Preview"],
+  ["Marketing Automation","Campaign planning and publishing calendar","/marketing","Preview"],
+  ["AI Brand Studio","Brand identity and creative workspace","/brand","Preview"],
+  ["Digital Catalog","Products, services and catalog presentation","/catalog","Preview"],
+] as const;
+
+export default function Home() {
+  return (
+    <main className="wrap">
+      <section className="hero">
+        <span className="pill">Development preview</span>
+        <h1>M/S NARAYAN ENTERPRISES</h1>
+        <p>One workspace for business operations, billing, inventory and customer services.</p>
+        <p>Designed for mobile first, with a consistent experience across phones, tablets and desktops.</p>
+        <div style={{display:"flex",flexWrap:"wrap",gap:10,marginTop:18}}>
+          <Link className="cta" href="/login">Sign in <span aria-hidden="true">→</span></Link>
+          <Link className="cta" href="/signup" style={{background:"transparent",borderColor:"rgba(255,255,255,.45)"}}>Create business account</Link>
+        </div>
+      </section>
+
+      <div className="section-heading">
+        <h2>Workspace modules</h2>
+        <span className="muted">Choose where you want to work</span>
+      </div>
+      <section className="grid" aria-label="Application modules">
+        {items.map(([name,desc,url,status],i)=>(
+          <article className="card" key={name}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+              <span className="muted" style={{fontSize:12,fontWeight:700}}>MODULE {String(i+1).padStart(2,"0")}</span>
+              <span className="pill">{status}</span>
+            </div>
+            <h3 style={{marginTop:14}}>{name}</h3>
+            <p className="muted">{desc}</p>
+            <Link className="module-link" href={url}>Open module <span aria-hidden="true">→</span></Link>
+          </article>
+        ))}
+      </section>
+      <footer>
+        Demo environment: use test data only until database migrations, access controls, backups and release checks are verified.
+      </footer>
+    </main>
+  );
+}
