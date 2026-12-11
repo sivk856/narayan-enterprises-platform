@@ -1,43 +1,25 @@
 "use client";
 import {useState} from "react";
-import {useRouter} from "next/navigation";
+import {useRouter,useSearchParams} from "next/navigation";
 import Link from "next/link";
-
 export default function Login(){
- const router=useRouter();
- const [identity,setIdentity]=useState("");
- const [password,setPassword]=useState("");
- const [error,setError]=useState("");
- const [busy,setBusy]=useState(false);
- async function submit(e:React.FormEvent){
-  e.preventDefault();setBusy(true);setError("");
-  try{
-   const res=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identity,password})});
-   const data=await res.json().catch(()=>({error:"Unexpected server response."}));
-   if(!res.ok)throw new Error(data.error||"Unable to sign in. Please try again.");
-   router.replace("/dashboard");
-  }catch(e){setError(e instanceof Error?e.message:"Unable to sign in. Please try again.");}
-  finally{setBusy(false);}
- }
- return <main className="wrap">
-  <section className="hero">
-   <span className="pill">Secure sign in</span>
-   <h1>Welcome back</h1>
-   <p>Sign in to continue to your Narayan Enterprises workspace.</p>
-  </section>
-  <section className="card" style={{margin:"18px auto 14px",maxWidth:560}}>
-   <form className="stack" onSubmit={submit}>
-    <label htmlFor="identity">Email address or mobile number
-     <input id="identity" name="identity" autoComplete="username" inputMode="email" value={identity} onChange={e=>setIdentity(e.target.value)} placeholder="Enter email or mobile" required disabled={busy}/>
-    </label>
-    <label htmlFor="password">Password
-     <input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" required disabled={busy}/>
-    </label>
-    <button className="cta" type="submit" disabled={busy}>{busy?"Signing in…":"Sign in"}</button>
-    {error&&<p className="status-error" role="alert" aria-live="polite">{error}</p>}
-   </form>
-   <p className="muted" style={{marginTop:18}}>New to Narayan Enterprises? <Link href="/signup">Create a business account</Link></p>
-  </section>
-  <Link href="/">← Back to home</Link>
- </main>;
+ const router=useRouter();const params=useSearchParams();
+ const [mode,setMode]=useState<"password"|"otp"|"forgot">("password");
+ const [email,setEmail]=useState("");const [identity,setIdentity]=useState("");const [password,setPassword]=useState("");const [code,setCode]=useState("");const [newPassword,setNewPassword]=useState("");
+ const [sent,setSent]=useState(false);const [verified,setVerified]=useState(false);const [error,setError]=useState(params.get("error")==="google_auth_failed"?"Google sign-in could not be completed. Please try again.":"");const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);
+ async function call(path:string,body:unknown){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
+ async function sendOtp(purpose:"LOGIN"|"PASSWORD_RESET"){setBusy(true);setError("");setNotice("");try{await call("/api/auth/email-otp/send",{email,purpose});setSent(true);setNotice("Verification code sent to your email. Check your inbox and spam folder.");}catch(e){setError(e instanceof Error?e.message:"Unable to send code.");}finally{setBusy(false);}}
+ async function verifyOtp(){setBusy(true);setError("");try{await call("/api/auth/email-otp/verify",{email,code,purpose:mode==="otp"?"LOGIN":"PASSWORD_RESET"});if(mode==="otp"){router.replace("/dashboard");}else{setVerified(true);setNotice("Email verified. Set your new password below.");}}catch(e){setError(e instanceof Error?e.message:"Verification failed.");}finally{setBusy(false);}}
+ async function submitPassword(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await call("/api/auth/login",{identity,password});router.replace("/dashboard");}catch(e){setError(e instanceof Error?e.message:"Unable to sign in.");}finally{setBusy(false);}}
+ async function resetPassword(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await call("/api/auth/password-reset",{email,password:newPassword});setNotice("Password updated. You can now sign in.");setMode("password");setPassword("");setNewPassword("");setCode("");setSent(false);setVerified(false);}catch(e){setError(e instanceof Error?e.message:"Unable to reset password.");}finally{setBusy(false);}}
+ return <main className="wrap"><section className="hero"><span className="pill">Secure account access</span><h1>Welcome back</h1><p>Sign in to your Narayan Enterprises workspace securely.</p></section><section className="card" style={{margin:"18px auto 14px",maxWidth:560}}>
+ <div className="stack">
+ <a className="cta" href="/api/auth/google/start" style={{textAlign:"center",textDecoration:"none",background:"#fff",color:"#152b45",border:"1px solid #d6deea"}}>🌐 Continue with Google</a>
+ <div style={{display:"flex",alignItems:"center",gap:12,color:"#718096",fontSize:12}}><span style={{height:1,background:"#e2e9f1",flex:1}}/>OR SIGN IN WITH EMAIL<span style={{height:1,background:"#e2e9f1",flex:1}}/></div>
+ {mode==="password"&&<form className="stack" onSubmit={submitPassword}><label htmlFor="identity">Email address or mobile number<input id="identity" autoComplete="username" value={identity} onChange={e=>setIdentity(e.target.value)} required disabled={busy}/></label><label htmlFor="password">Password<input id="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/></label><button className="cta" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>}
+ {(mode==="otp"||mode==="forgot")&&<><label htmlFor="email">Email address<input id="email" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setSent(false);setVerified(false);}} required disabled={busy||verified}/></label>{!sent&&<button className="cta" onClick={()=>sendOtp(mode==="otp"?"LOGIN":"PASSWORD_RESET")} disabled={busy||!email}>{busy?"Sending…":"Send email OTP"}</button>}{sent&&!verified&&<><label htmlFor="code">6-digit email OTP<input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label><button className="cta" onClick={verifyOtp} disabled={busy||code.length!==6}>{busy?"Verifying…":"Verify OTP"}</button></>}{mode==="forgot"&&verified&&<form className="stack" onSubmit={resetPassword}><label htmlFor="newPassword">New password<input id="newPassword" type="password" minLength={10} maxLength={72} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/></label><button className="cta" disabled={busy}>{busy?"Updating…":"Update password"}</button></form>}</>}
+ {error&&<p className="status-error" role="alert">{error}</p>}{notice&&<p className="status-success" role="status">{notice}</p>}
+ </div>
+ <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:18,fontSize:13}}>{mode!=="password"&&<button type="button" className="module-link" onClick={()=>{setMode("password");setSent(false);setVerified(false);setError("");}}>Password sign in</button>}{mode!=="otp"&&<button type="button" className="module-link" onClick={()=>{setMode("otp");setSent(false);setError("");}}>Sign in with email OTP</button>}{mode!=="forgot"&&<button type="button" className="module-link" onClick={()=>{setMode("forgot");setSent(false);setVerified(false);setError("");}}>Forgot password?</button>}</div>
+ <p className="muted" style={{marginTop:18}}>New to Narayan Enterprises? <Link href="/signup">Create a business account</Link></p></section><Link href="/">← Back to home</Link></main>;
 }
