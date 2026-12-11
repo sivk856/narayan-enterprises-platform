@@ -16,6 +16,7 @@ const migrations = [
   { id: '006_email_otp_auth', file: 'database/migrations/006_email_otp_auth.sql' },
   { id: '007_session_version', file: 'database/migrations/007_session_version.sql' },
   { id: '008_login_rate_limits', file: 'database/migrations/008_login_rate_limits.sql' },
+  { id: '009_customer_portal', file: 'database/migrations/009_customer_portal.sql' },
 ];
 
 function checksum(content) {
