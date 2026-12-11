@@ -1,12 +1,12 @@
 "use client";
 import {useState} from "react";
-import {useRouter,useSearchParams} from "next/navigation";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 export default function Login(){
- const router=useRouter();const params=useSearchParams();
+ const router=useRouter();
  const [mode,setMode]=useState<"password"|"otp"|"forgot">("password");
  const [email,setEmail]=useState("");const [identity,setIdentity]=useState("");const [password,setPassword]=useState("");const [code,setCode]=useState("");const [newPassword,setNewPassword]=useState("");
- const [sent,setSent]=useState(false);const [verified,setVerified]=useState(false);const [error,setError]=useState(params.get("error")==="google_auth_failed"?"Google sign-in could not be completed. Please try again.":"");const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);
+ const [sent,setSent]=useState(false);const [verified,setVerified]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);
  async function call(path:string,body:unknown){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
  async function sendOtp(purpose:"LOGIN"|"PASSWORD_RESET"){setBusy(true);setError("");setNotice("");try{await call("/api/auth/email-otp/send",{email,purpose});setSent(true);setNotice("Verification code sent to your email. Check your inbox and spam folder.");}catch(e){setError(e instanceof Error?e.message:"Unable to send code.");}finally{setBusy(false);}}
  async function verifyOtp(){setBusy(true);setError("");try{await call("/api/auth/email-otp/verify",{email,code,purpose:mode==="otp"?"LOGIN":"PASSWORD_RESET"});if(mode==="otp"){router.replace("/dashboard");}else{setVerified(true);setNotice("Email verified. Set your new password below.");}}catch(e){setError(e instanceof Error?e.message:"Verification failed.");}finally{setBusy(false);}}
