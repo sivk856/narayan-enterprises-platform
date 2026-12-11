@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-type Me = { authenticated: boolean; user?: { fullName: string }; businessId?: string; role?: string };
+type Me = { authenticated: boolean; user?: { fullName: string }; businessId?: string; role?: string; isSuperAdmin?: boolean };
 const groups = [
   { title: "Daily operations", description: "The tools you use to run the business every day.", items: [
     { label: "Customers", href: "/customers", icon: "👥", detail: "Customer records and relationships" },
@@ -62,7 +62,7 @@ export default function Dashboard() {
   if (loading) return <main className="dashboard-shell"><section className="dashboard-loading" aria-live="polite"><span className="loading-mark">N</span><h1>Preparing your workspace</h1><p>Checking your secure session…</p></section></main>;
   if (error || !me) return <main className="dashboard-shell"><section className="dashboard-loading"><h1>Workspace unavailable</h1><p className="status-error" role="alert">{error || "Please sign in to continue."}</p><Link className="button button-primary" href="/login">Return to sign in</Link></section></main>;
 
-  const totalModules = groups.reduce((total, group) => total + group.items.length, 0);
+  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/admin" || me.isSuperAdmin) })).filter((group) => group.items.length > 0);\n  const totalModules = visibleGroups.reduce((total, group) => total + group.items.length, 0);
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
@@ -88,7 +88,7 @@ export default function Dashboard() {
           <div className="overview-item"><span className="overview-icon">🔐</span><span><strong>{me.role || "Member"}</strong><small>Current access role</small></span></div>
         </section>
 
-        {groups.map((group, index) => (
+        {visibleGroups.map((group, index) => (
           <section className="dashboard-section" key={group.title}>
             <div className="dashboard-section-heading"><div><p className="section-kicker">WORKSPACE {String(index + 1).padStart(2, "0")}</p><h2>{group.title}</h2><p>{group.description}</p></div><span className="section-total">{String(group.items.length).padStart(2, "0")} MODULES</span></div>
             <div className="dashboard-module-grid">
