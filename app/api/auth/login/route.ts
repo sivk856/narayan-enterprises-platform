@@ -10,7 +10,7 @@ export async function POST(req:NextRequest){try{
  const pool=getPool(),ip=requestIp(req);
  const attempts=await pool.query("SELECT attempts,locked_until FROM auth_login_attempts WHERE identity=$1 AND ip_address=$2",[identity,ip]);
  if(attempts.rows[0]?.locked_until&&new Date(attempts.rows[0].locked_until)>new Date())return NextResponse.json({error:"Too many failed attempts. Please wait 15 minutes before trying again."},{status:429});
- const result=await pool.query("SELECT u.id,u.full_name,u.password_hash,m.business_id,m.role FROM users u JOIN memberships m ON m.user_id=u.id JOIN businesses b ON b.id=m.business_id WHERE (lower(coalesce(u.email,''))=$1 OR u.mobile=$2) AND u.is_active=true ORDER BY m.created_at ASC LIMIT 1",[identity,identity]);
+ const result=await pool.query("SELECT u.id,u.full_name,u.password_hash,u.session_version,m.business_id,m.role FROM users u JOIN memberships m ON m.user_id=u.id JOIN businesses b ON b.id=m.business_id WHERE (lower(coalesce(u.email,''))=$1 OR u.mobile=$2) AND u.is_active=true ORDER BY m.created_at ASC LIMIT 1",[identity,identity]);
  const row=result.rows[0];
  if(!row||!(await bcrypt.compare(password,row.password_hash))){
   await pool.query(`INSERT INTO auth_login_attempts(identity,ip_address,attempts,window_started_at,locked_until)
@@ -23,6 +23,6 @@ export async function POST(req:NextRequest){try{
   return NextResponse.json({error:"Invalid login details."},{status:401});
  }
  await pool.query("DELETE FROM auth_login_attempts WHERE identity=$1 AND ip_address=$2",[identity,ip]);
- const token=await createSession({userId:row.id,businessId:row.business_id,role:row.role,fullName:row.full_name});
+ const token=await createSession({userId:row.id,businessId:row.business_id,role:row.role,fullName:row.full_name,sessionVersion:Number(row.session_version)});
  const res=NextResponse.json({ok:true,user:{fullName:row.full_name},role:row.role});setSessionCookie(res,token);return res;
  }catch(e){const msg=e instanceof Error?e.message:"Login failed";console.error("login failed",msg);return NextResponse.json({error:msg.includes("DATABASE_URL")||msg.includes("JWT_SECRET")?msg:"Login service is temporarily unavailable."},{status:503})}}
