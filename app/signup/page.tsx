@@ -1,56 +1,18 @@
 "use client";
-import {useState} from "react";
-import {useRouter} from "next/navigation";
-import Link from "next/link";
-
+import {useState} from "react";import {useRouter} from "next/navigation";import Link from "next/link";
 export default function Signup(){
- const router=useRouter();
- const [fullName,setFullName]=useState("");
- const [businessName,setBusinessName]=useState("");
- const [email,setEmail]=useState("");
- const [mobile,setMobile]=useState("");
- const [password,setPassword]=useState("");
- const [error,setError]=useState("");
- const [busy,setBusy]=useState(false);
- async function submit(e:React.FormEvent){
-  e.preventDefault();setBusy(true);setError("");
-  try{
-   const res=await fetch("/api/auth/signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,businessName,email,mobile,password})});
-   const data=await res.json().catch(()=>({error:"Unexpected server response."}));
-   if(!res.ok)throw new Error(data.error||"Unable to create account. Please try again.");
-   router.replace("/dashboard");
-  }catch(e){setError(e instanceof Error?e.message:"Unable to create account. Please try again.");}
-  finally{setBusy(false);}
- }
- return <main className="wrap">
-  <section className="hero">
-   <span className="pill">Business account setup</span>
-   <h1>Create your workspace</h1>
-   <p>Register your owner account to start managing your business.</p>
-  </section>
-  <section className="card" style={{margin:"18px auto 14px",maxWidth:600}}>
-   <form className="stack" onSubmit={submit}>
-    <label htmlFor="fullName">Your full name
-     <input id="fullName" name="name" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Enter your full name" minLength={2} maxLength={100} required disabled={busy}/>
-    </label>
-    <label htmlFor="businessName">Business name
-     <input id="businessName" name="organization" autoComplete="organization" value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Enter business name" minLength={2} maxLength={120} required disabled={busy}/>
-    </label>
-    <label htmlFor="email">Email address <span className="muted" style={{fontWeight:400}}>(optional if mobile is provided)</span>
-     <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" maxLength={254} disabled={busy}/>
-    </label>
-    <label htmlFor="mobile">Mobile number <span className="muted" style={{fontWeight:400}}>(optional if email is provided)</span>
-     <input id="mobile" name="tel" type="tel" autoComplete="tel" inputMode="tel" value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="+91 98765 43210" maxLength={16} disabled={busy}/>
-    </label>
-    <label htmlFor="newPassword">Create password
-     <input id="newPassword" name="new-password" type="password" autoComplete="new-password" minLength={10} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters" required disabled={busy}/>
-    </label>
-    <button className="cta" type="submit" disabled={busy}>{busy?"Creating workspace…":"Create business account"}</button>
-    {error&&<p className="status-error" role="alert" aria-live="polite">{error}</p>}
-   </form>
-   <p className="muted" style={{fontSize:13,marginTop:18}}>Use a unique password. Your password is stored as a one-way hash on the server.</p>
-   <p className="muted">Already registered? <Link href="/login">Sign in</Link></p>
-  </section>
-  <Link href="/">← Back to home</Link>
- </main>;
+ const router=useRouter();const [fullName,setFullName]=useState("");const [businessName,setBusinessName]=useState("");const [email,setEmail]=useState("");const [mobile,setMobile]=useState("");const [password,setPassword]=useState("");const [code,setCode]=useState("");const [sent,setSent]=useState(false);const [verified,setVerified]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");const [busy,setBusy]=useState(false);
+ async function call(path:string,body:unknown){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
+ async function sendOtp(){setBusy(true);setError("");try{await call("/api/auth/email-otp/send",{email,purpose:"SIGNUP"});setSent(true);setNotice("Verification code sent. Check your email inbox and spam folder.");}catch(e){setError(e instanceof Error?e.message:"Unable to send code.");}finally{setBusy(false);}}
+ async function verifyOtp(){setBusy(true);setError("");try{await call("/api/auth/email-otp/verify",{email,code,purpose:"SIGNUP"});setVerified(true);setNotice("Email verified. Complete your account details.");}catch(e){setError(e instanceof Error?e.message:"Verification failed.");}finally{setBusy(false);}}
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await call("/api/auth/signup",{fullName,businessName,email,mobile,password});router.replace("/dashboard");}catch(e){setError(e instanceof Error?e.message:"Unable to create account.");}finally{setBusy(false);}}
+ return <main className="wrap"><section className="hero"><span className="pill">Verified business account setup</span><h1>Create your workspace</h1><p>Verify your email, then create your owner account.</p></section><section className="card" style={{margin:"18px auto 14px",maxWidth:600}}>
+ <div className="stack"><a className="cta" href="/api/auth/google/start" style={{textAlign:"center",textDecoration:"none",background:"#fff",color:"#152b45",border:"1px solid #d6deea"}}>🌐 Continue with Google</a><p className="muted" style={{fontSize:12}}>Google sign-in is available for existing accounts. For a new workspace, verify your email below.</p>
+ <label htmlFor="email">Email address<input id="email" type="email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setSent(false);setVerified(false);}} required disabled={busy||verified}/></label>
+ {!sent&&<button className="cta" onClick={sendOtp} disabled={busy||!email}>{busy?"Sending…":"Send email verification code"}</button>}
+ {sent&&!verified&&<><label htmlFor="code">6-digit email OTP<input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label><button className="cta" onClick={verifyOtp} disabled={busy||code.length!==6}>{busy?"Verifying…":"Verify email"}</button></>}
+ {verified&&<p className="status-success">✓ Email verified</p>}
+ {verified&&<form className="stack" onSubmit={submit}><label htmlFor="fullName">Your full name<input id="fullName" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} minLength={2} maxLength={100} required/></label><label htmlFor="businessName">Business name<input id="businessName" autoComplete="organization" value={businessName} onChange={e=>setBusinessName(e.target.value)} minLength={2} maxLength={120} required/></label><label htmlFor="mobile">Mobile number (optional)<input id="mobile" type="tel" autoComplete="tel" inputMode="tel" value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="+91 98765 43210" maxLength={16}/></label><label htmlFor="password">Create password<input id="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} required/></label><button className="cta" disabled={busy}>{busy?"Creating workspace…":"Create verified business account"}</button></form>}
+ {error&&<p className="status-error" role="alert">{error}</p>}{notice&&<p className="muted" role="status">{notice}</p>}</div>
+ <p className="muted" style={{marginTop:18}}>Already registered? <Link href="/login">Sign in</Link></p></section><Link href="/">← Back to home</Link></main>;
 }

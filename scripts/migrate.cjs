@@ -13,6 +13,7 @@ const migrations = [
   { id: '003_invoice_refunds', file: 'database/migrations/003_invoice_refunds.sql' },
   { id: '004_refund_stock_returns', file: 'database/migrations/004_refund_stock_returns.sql' },
   { id: '005_stock_adjustments', file: 'database/migrations/005_stock_adjustments.sql' },
+  { id: '006_email_otp_auth', file: 'database/migrations/006_email_otp_auth.sql' },
 ];
 
 function checksum(content) {

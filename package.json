@@ -14,13 +14,15 @@
     "react-dom": "19.1.0",
     "bcryptjs": "^2.4.3",
     "jose": "^5.9.6",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "nodemailer": "^6.9.16"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.0",
     "@types/pg": "^8.11.10",
-    "@types/bcryptjs": "^2.4.6"
+    "@types/bcryptjs": "^2.4.6",
+    "@types/nodemailer": "^6.4.17"
   }
 }
