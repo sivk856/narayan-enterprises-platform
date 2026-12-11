@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import bcrypt from "bcryptjs";
 import {SignJWT} from "jose";
-import {getPool} from "../../../../../lib/db";
+import {getPool} from "../../../../lib/db";
 export const runtime="nodejs";
 export async function POST(req:NextRequest){
  try{
