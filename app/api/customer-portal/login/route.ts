@@ -9,7 +9,7 @@ export async function POST(req:NextRequest){
   if(identifier.length<3||password.length<1)return NextResponse.json({error:"Enter your registered email/mobile and password."},{status:400});
   const result=await getPool().query(`SELECT a.id,a.business_id,a.customer_id,a.password_hash,a.session_version,c.name,c.email,c.mobile
    FROM customer_accounts a JOIN customers c ON c.id=a.customer_id AND c.business_id=a.business_id
-   WHERE a.is_active=true AND (lower(coalesce(c.email,''))=$1 OR regexp_replace(coalesce(c.mobile,''),'[^0-9]','','g')=regexp_replace($1,'[^0-9]','','g'))
+   WHERE a.is_active=true AND (lower(coalesce(c.email,''))=$1 OR (regexp_replace($1,'[^0-9]','','g')<>'' AND regexp_replace(coalesce(c.mobile,''),'[^0-9]','','g')=regexp_replace($1,'[^0-9]','','g')))
    ORDER BY a.created_at DESC LIMIT 2`,[identifier]);
   if(result.rowCount!==1)return NextResponse.json({error:"Account not found or details are ambiguous. Contact the business that issued your portal access."},{status:401});
   const account=result.rows[0];if(!(await bcrypt.compare(password,account.password_hash)))return NextResponse.json({error:"Invalid sign-in details."},{status:401});
