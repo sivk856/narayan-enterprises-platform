@@ -62,7 +62,8 @@ export default function Dashboard() {
   if (loading) return <main className="dashboard-shell"><section className="dashboard-loading" aria-live="polite"><span className="loading-mark">N</span><h1>Preparing your workspace</h1><p>Checking your secure session…</p></section></main>;
   if (error || !me) return <main className="dashboard-shell"><section className="dashboard-loading"><h1>Workspace unavailable</h1><p className="status-error" role="alert">{error || "Please sign in to continue."}</p><Link className="button button-primary" href="/login">Return to sign in</Link></section></main>;
 
-  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/admin" || me.isSuperAdmin) })).filter((group) => group.items.length > 0);\n  const totalModules = visibleGroups.reduce((total, group) => total + group.items.length, 0);
+  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/admin" || me.isSuperAdmin) })).filter((group) => group.items.length > 0);
+  const totalModules = visibleGroups.reduce((total, group) => total + group.items.length, 0);
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
