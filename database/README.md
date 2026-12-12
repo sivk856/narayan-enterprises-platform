@@ -15,6 +15,11 @@ The runner applies, in order:
 3. `003_invoice_refunds.sql`
 4. `004_refund_stock_returns.sql`
 5. `005_stock_adjustments.sql`
+6. `006_email_otp_auth.sql`
+7. `007_session_version.sql`
+8. `008_login_rate_limits.sql`
+9. `009_customer_portal.sql`
+10. `010_platform_tenant_controls.sql`
 
 It uses a PostgreSQL advisory lock and records applied migration IDs plus SHA-256 checksums in `schema_migrations`. Re-running it is safe: applied migrations are skipped. Never edit an already-applied migration; add a new numbered migration instead.
 
