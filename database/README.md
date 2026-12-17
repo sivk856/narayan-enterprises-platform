@@ -25,7 +25,7 @@ The command requires `DATABASE_URL` and does not run automatically during web-se
 
 ## Health and readiness
 
-`GET /api/health` performs a lightweight database check and verifies that the core `businesses`, `users`, and `memberships` tables exist. It returns HTTP 200 only when the core schema is present; otherwise it returns HTTP 503 with a non-sensitive status. It never returns connection strings or raw database errors.
+`GET /api/health` performs a lightweight database check and verifies that `businesses`, `users`, `memberships`, `email_otp_challenges`, and `auth_login_attempts` exist and that `users.session_version` is present. It returns HTTP 200 only when these schema prerequisites are present; otherwise it returns HTTP 503 with a non-sensitive status. It never returns connection strings or raw database errors.
 
 ## Important
 
