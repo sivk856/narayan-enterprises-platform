@@ -26,7 +26,37 @@ function checksum(content) {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+async function preflight(client) {
+  const plan = migrations.map(m => {
+    const sql = fs.readFileSync(path.join(root, m.file), 'utf8');
+    return {...m, sql, hash: checksum(sql)};
+  });
+  const {rows:[state]} = await client.query(`
+    SELECT to_regclass('public.schema_migrations') IS NOT NULL AS tracked,
+      EXISTS (SELECT FROM pg_tables WHERE schemaname='public'
+        AND tablename <> 'schema_migrations') AS populated,
+      current_schema() AS target
+  `);
+  if (state.target !== 'public') throw new Error('Expected public as the migration schema.');
+  const history = state.tracked
+    ? (await client.query('SELECT id, checksum FROM public.schema_migrations')).rows : [];
+  if (!history.length && state.populated) {
+    throw new Error('Existing database without migration history. Verify a restored copy and establish a reviewed baseline before applying changes.');
+  }
+  const applied = new Map(history.map(r => [r.id, r.checksum]));
+  for (const [i, m] of plan.entries()) {
+    if (applied.has(m.id) && applied.get(m.id) !== m.hash)
+      throw new Error('Checksum mismatch for ' + m.id);
+    if (applied.has(m.id) && i && !applied.has(plan[i-1].id))
+      throw new Error('Incomplete migration history before ' + m.id);
+  }
+  if (history.some(r => !plan.some(m => m.id === r.id)))
+    throw new Error('Unknown migration in database. Check release version.');
+  return plan.filter(m => !applied.has(m.id));
+}
+
 async function main() {
+  if (process.argv.slice(2).some(arg => arg !== '--check')) throw new Error('Only --check is supported.');
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL is not set. Configure it in the deployment environment before running migrations.');
   }
@@ -42,6 +72,11 @@ async function main() {
   try {
     await client.query('SELECT pg_advisory_lock($1)', [741902611]);
     locked = true;
+    const pending = await preflight(client);
+    if (process.argv.includes('--check')) {
+      console.log('Pending migrations:', pending.map(m => m.id).join(', ') || 'none');
+      return;
+    }
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         id TEXT PRIMARY KEY,
@@ -50,33 +85,16 @@ async function main() {
       )
     `);
 
-    for (const migration of migrations) {
-      const fullPath = path.join(root, migration.file);
-      if (!fs.existsSync(fullPath)) throw new Error(`Migration file missing: ${migration.file}`);
-      const sql = fs.readFileSync(fullPath, 'utf8');
-      const hash = checksum(sql);
-      const existing = await client.query(
-        'SELECT checksum FROM schema_migrations WHERE id = $1',
-        [migration.id]
-      );
-
-      if (existing.rowCount) {
-        if (existing.rows[0].checksum !== hash) {
-          throw new Error(`Checksum mismatch for ${migration.id}. Applied migrations must not be edited; create a new migration instead.`);
-        }
-        console.log(`SKIP ${migration.id} (already applied)`);
-        continue;
-      }
-
+    for (const {id, sql, hash} of pending) {
       await client.query('BEGIN');
       try {
         await client.query(sql);
         await client.query(
           'INSERT INTO schema_migrations(id, checksum) VALUES ($1, $2)',
-          [migration.id, hash]
+          [id, hash]
         );
         await client.query('COMMIT');
-        console.log(`APPLIED ${migration.id}`);
+        console.log(`APPLIED ${id}`);
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;
@@ -90,7 +108,8 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+module.exports = { preflight };
+if (require.main === module) main().catch((error) => {
   console.error('Database migration failed:', error.message);
   process.exitCode = 1;
 });
