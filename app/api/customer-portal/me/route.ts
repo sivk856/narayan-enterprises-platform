@@ -6,7 +6,7 @@ export async function GET(req:NextRequest){
  try{
   const token=req.cookies.get("ne_customer_session")?.value;const secret=process.env.JWT_SECRET;
   if(!token||!secret||secret.length<32)return NextResponse.json({error:"Customer sign-in required."},{status:401});
-  const {payload}=await jwtVerify(token,new TextEncoder().encode(secret));
+  const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{algorithms:["HS256"],requiredClaims:["iat","exp"]});
   if(payload.kind!=="customer"||typeof payload.accountId!=="string"||typeof payload.businessId!=="string"||typeof payload.customerId!=="string"||!Number.isInteger(payload.sessionVersion))return NextResponse.json({error:"Invalid customer session."},{status:401});
   const r=await getPool().query(`SELECT a.session_version,c.id,c.name,c.mobile,c.email,c.address,b.name AS business_name
    FROM customer_accounts a JOIN customers c ON c.id=a.customer_id AND c.business_id=a.business_id JOIN businesses b ON b.id=a.business_id
@@ -17,6 +17,6 @@ export async function GET(req:NextRequest){
    getPool().query("SELECT id,event_type,event_date,event_time,status,quoted_total,advance_paid FROM event_bookings WHERE business_id=$1 AND customer_id=$2 ORDER BY event_date DESC LIMIT 50",[payload.businessId,payload.customerId]),
    getPool().query("SELECT id,subject,message,status,created_at FROM customer_support_tickets WHERE business_id=$1 AND customer_id=$2 ORDER BY created_at DESC LIMIT 50",[payload.businessId,payload.customerId])
   ]);
-  return NextResponse.json({customer:{name:row.name,mobile:row.mobile,email:row.email,address:row.address},business:{name:row.business_name},invoices:invoices.rows,bookings:bookings.rows,tickets:tickets.rows});
+  return NextResponse.json({customer:{name:row.name,mobile:row.mobile,email:row.email,address:row.address},business:{name:row.business_name},invoices:invoices.rows,bookings:bookings.rows,tickets:tickets.rows},{headers:{"Cache-Control":"private, no-store"}});
  }catch{return NextResponse.json({error:"Customer sign-in required."},{status:401})}
 }
