@@ -82,3 +82,31 @@ test('clean migrations, browser proof, replay, membership and revocation', async
     } else assert.equal(await auth.readSession(t.session),null);
   }
 });
+
+const { preflight } = require('./migrate.cjs');
+
+test('migration preflight checks history before writes', async t => {
+  const db = new PGlite({extensions:{pgcrypto}});
+  t.after(() => db.close());
+  const plan = await preflight(db);
+  assert.ok(plan.length > 0);
+  await db.exec(plan[0].sql);
+  await assert.rejects(preflight(db), /without migration history/);
+  await db.exec('CREATE TABLE schema_migrations(id text primary key, checksum text not null)');
+  await assert.rejects(preflight(db), /without migration history/);
+  const record = m => db.query('INSERT INTO schema_migrations VALUES ($1,$2)',[m.id,m.hash]);
+  await record(plan[1]);
+  await assert.rejects(preflight(db), /Incomplete/);
+  await db.exec('DELETE FROM schema_migrations');
+  await record(plan[0]);
+  assert.equal((await preflight(db)).length, plan.length - 1);
+  for (const m of plan.slice(1)) {
+    await db.exec(m.sql);
+    await record(m);
+  }
+  assert.deepEqual(await preflight(db), []);
+  await db.exec("INSERT INTO schema_migrations VALUES ('future','unknown')");
+  await assert.rejects(preflight(db), /Unknown/);
+  await db.exec("DELETE FROM schema_migrations WHERE id='future'; UPDATE schema_migrations SET checksum='invalid'");
+  await assert.rejects(preflight(db), /Checksum mismatch/);
+});
