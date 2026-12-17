@@ -73,11 +73,31 @@ test('clean migrations, browser proof, replay, membership and revocation', async
           done.headers.get('set-cookie').split(';')[0]));
         assert.equal(saved.status,201,await saved.text());
       }
-      const data = await (await portal(customerSession)).json();
+      const ticket = require('../app/api/customer-portal/tickets/route.ts').POST;
+      const cookieHeader = signed.headers.get('set-cookie').split(';')[0];
+      const other = (await query("INSERT INTO businesses(name,slug) VALUES('Other','other') RETURNING id")).rows[0].id;
+      const addCustomer = async bid => (await query("INSERT INTO customers(business_id,name,mobile) VALUES($1,'Other','9111111111') RETURNING id",[bid])).rows[0].id;
+      const local = await addCustomer(owner.businessId);
+      const remote = await addCustomer(other);
+      for (const [bid,cid,num] of [[owner.businessId,id,'A'],[owner.businessId,local,'B'],[other,remote,'C']]) {
+        await query("INSERT INTO invoices(business_id,customer_id,invoice_number) VALUES($1,$2,$3)",[bid,cid,num]);
+        if (cid!==id) await query("INSERT INTO customer_support_tickets(business_id,customer_id,subject,message) VALUES($1,$2,'Private','Other customer message')",[bid,cid]);
+      }
+      const issue = {businessId:other,customerId:remote,subject:'Delivery',message:'Confirm delivery date'};
+      assert.equal((await ticket(request(issue,'ne_customer_session=invalid'))).status,401);
+      assert.equal((await ticket(request(issue,cookieHeader))).status,201);
+      const profile = await portal(customerSession);
+      assert.match(profile.headers.get('cache-control'),/no-store/);
+      const data = await profile.json();
+      assert.deepEqual(data.invoices.map(i=>i.invoice_number),['A']);
+      assert.deepEqual(data.tickets.map(i=>i.subject),['Delivery']);
       assert.equal(data.bookings.length,1);
       await query("UPDATE businesses SET account_status='SUSPENDED'");
       assert.equal((await portal(customerSession)).status,401);
       await query("UPDATE businesses SET account_status='ACTIVE'");
+      await query("UPDATE customer_accounts SET session_version=session_version+1 WHERE customer_id=$1",[id]);
+      assert.equal((await portal(customerSession)).status,401);
+      assert.equal((await ticket(request(issue,cookieHeader))).status,401);
       t.session = session;
     } else assert.equal(await auth.readSession(t.session),null);
   }
