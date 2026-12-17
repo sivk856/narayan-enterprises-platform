@@ -14,9 +14,13 @@ export async function GET() {
       otp_table: string | null;
       login_attempts_table: string | null;
       session_version_ready: boolean;
+      tenant_ready: boolean;
     }>(`
       SELECT
         true AS database_connected,
+        (to_regclass('public.customer_accounts') IS NOT NULL AND
+         to_regclass('public.customer_support_tickets') IS NOT NULL AND
+         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='businesses' AND column_name='account_status')) AS tenant_ready,
         to_regclass('public.businesses')::text AS businesses_table,
         to_regclass('public.users')::text AS users_table,
         to_regclass('public.memberships')::text AS memberships_table,
@@ -27,7 +31,7 @@ export async function GET() {
 
     const row = result.rows[0];
     const schemaReady = Boolean(
-      row?.businesses_table && row?.users_table && row?.memberships_table &&
+      row?.tenant_ready && row?.businesses_table && row?.users_table && row?.memberships_table &&
       row?.otp_table && row?.login_attempts_table && row?.session_version_ready
     );
 

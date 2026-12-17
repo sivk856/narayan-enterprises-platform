@@ -11,11 +11,14 @@ const migrations = [
   { id: '001_base_schema', file: 'database/schema.sql' },
   { id: '002_invoice_payment_ledger', file: 'database/migrations/002_invoice_payment_ledger.sql' },
   { id: '003_invoice_refunds', file: 'database/migrations/003_invoice_refunds.sql' },
+  { id: '003a_refund_tenant_key', file: 'database/migrations/003a_refund_tenant_key.sql' },
   { id: '004_refund_stock_returns', file: 'database/migrations/004_refund_stock_returns.sql' },
   { id: '005_stock_adjustments', file: 'database/migrations/005_stock_adjustments.sql' },
   { id: '006_email_otp_auth', file: 'database/migrations/006_email_otp_auth.sql' },
   { id: '007_session_version', file: 'database/migrations/007_session_version.sql' },
   { id: '008_login_rate_limits', file: 'database/migrations/008_login_rate_limits.sql' },
+  { id: '009_customer_portal', file: 'database/migrations/009_customer_portal.sql' },
+  { id: '010_platform_tenant_controls', file: 'database/migrations/010_platform_tenant_controls.sql' },
 ];
 
 function checksum(content) {

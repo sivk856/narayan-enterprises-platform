@@ -10,7 +10,7 @@ export async function POST(req:NextRequest){try{
  const pool=getPool(),ip=requestIp(req);
  const attempts=await pool.query("SELECT attempts,locked_until FROM auth_login_attempts WHERE identity=$1 AND ip_address=$2",[identity,ip]);
  if(attempts.rows[0]?.locked_until&&new Date(attempts.rows[0].locked_until)>new Date())return NextResponse.json({error:"Too many failed attempts. Please wait 15 minutes before trying again."},{status:429});
- const result=await pool.query("SELECT u.id,u.full_name,u.password_hash,u.session_version,m.business_id,m.role FROM users u JOIN memberships m ON m.user_id=u.id JOIN businesses b ON b.id=m.business_id WHERE (lower(coalesce(u.email,''))=$1 OR u.mobile=$2) AND u.is_active=true ORDER BY m.created_at ASC LIMIT 1",[identity,identity]);
+ const result=await pool.query("SELECT u.id,u.full_name,u.password_hash,u.session_version,m.business_id,m.role FROM users u JOIN memberships m ON m.user_id=u.id JOIN businesses b ON b.id=m.business_id WHERE (lower(coalesce(u.email,''))=$1 OR u.mobile=$2) AND u.is_active=true AND b.account_status='ACTIVE' ORDER BY m.created_at ASC LIMIT 1",[identity,identity]);
  const row=result.rows[0];
  if(!row||!(await bcrypt.compare(password,row.password_hash))){
   await pool.query(`INSERT INTO auth_login_attempts(identity,ip_address,attempts,window_started_at,locked_until)

@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const ts = require('typescript');
+const { PGlite } = require('@electric-sql/pglite');
+const { pgcrypto } = require('@electric-sql/pglite/contrib/pgcrypto');
+const { NextRequest } = require('next/server');
+
+require.extensions['.ts'] = (mod, filename) => {
+  const code = fs.readFileSync(filename, 'utf8');
+  mod._compile(ts.transpileModule(code, {compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true
+  }}).outputText, filename);
+};
+
+test('clean migrations, browser proof, replay, membership and revocation', async t => {
+  const db = new PGlite({extensions:{pgcrypto}});
+  t.after(() => db.close());
+  const files = ['database/schema.sql', ...fs.readdirSync('database/migrations')
+    .filter(f => f.endsWith('.sql')).sort().map(f => 'database/migrations/' + f)];
+  for (const file of files) await db.exec(fs.readFileSync(file,'utf8'));
+  const query = async (sql, params) => {
+    const result = await db.query(sql,params);
+    return {...result,rowCount:result.rows.length || result.affectedRows};
+  };
+  require('../lib/db.ts').getPool = () => ({query, connect:async()=>({query,release(){}})});
+  for (const key of ['JWT_SECRET','OTP_SECRET']) process.env[key]=crypto.randomBytes(32).toString('hex');
+  process.env.ENABLE_PASSWORD_RESET='true';
+  const auth = require('../lib/auth.ts');
+  const email = 'test@example.invalid';
+  const password = crypto.randomBytes(16).toString('hex');
+  const request = (body,cookie='') => new NextRequest('https://example.invalid/api/auth/',{
+    method:'POST',headers:{cookie},body:JSON.stringify(body)
+  });
+  for (const purpose of ['SIGNUP','PASSWORD_RESET']) {
+    const code = String(crypto.randomInt(100000,1000000));
+    const digest = crypto.createHmac('sha256',process.env.OTP_SECRET).update([email,purpose,code].join(':')).digest('hex');
+    await query("INSERT INTO email_otp_challenges(email,purpose,code_hash,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')",[email,purpose,digest]);
+    const verify = require('../app/api/auth/email-otp/verify/route.ts').POST;
+    const response = await verify(request({email,purpose,code}));
+    assert.equal(response.status,200);
+    assert.equal((await verify(request({email,purpose,code}))).status,400);
+    const cookie = response.headers.get('set-cookie').split(';')[0];
+    const submit = require('../app/api/auth/'+(purpose==='SIGNUP'?'signup':'password-reset')+'/route.ts').POST;
+    const body = {email,password,fullName:'Test Owner',businessName:'Test Shop'};
+    assert.equal((await submit(request(body))).status,403);
+    assert.equal((await submit(request(body,cookie.slice(0,-1)+(cookie.endsWith('0')?'1':'0')))).status,403);
+    const done = await submit(request(body,cookie));
+    assert.ok(done.ok,await done.text());
+    assert.equal((await submit(request(body,cookie))).status,403);
+    if (purpose==='SIGNUP') {
+      const session = request({},done.headers.get('set-cookie').split(';')[0]);
+      const owner = await auth.readSession(session);
+      assert.equal(owner.role,'OWNER');
+      const foreign = await auth.createSession({...owner,businessId:crypto.randomUUID()});
+      assert.equal(await auth.readSession(request({},'ne_session='+foreign)),null);
+      await query("UPDATE businesses SET account_status='SUSPENDED'");
+      assert.equal(await auth.readSession(session),null);
+      await query("UPDATE businesses SET account_status='ACTIVE'");
+      t.session = session;
+    } else assert.equal(await auth.readSession(t.session),null);
+  }
+});
