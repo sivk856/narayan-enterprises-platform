@@ -14,7 +14,7 @@ export async function GET(req:NextRequest){
   const row=r.rows[0];if(!row||Number(row.session_version)!==payload.sessionVersion)return NextResponse.json({error:"Customer session expired."},{status:401});
   const [invoices,bookings,tickets]=await Promise.all([
    getPool().query("SELECT id,invoice_number,invoice_date,grand_total,amount_paid,status FROM invoices WHERE business_id=$1 AND customer_id=$2 ORDER BY invoice_date DESC LIMIT 50",[payload.businessId,payload.customerId]),
-   getPool().query("SELECT id,event_type,event_date,event_time,status,quoted_total,advance_paid FROM event_bookings WHERE business_id=$1 AND mobile=$2 ORDER BY event_date DESC LIMIT 50",[payload.businessId,row.mobile]),
+   getPool().query("SELECT id,event_type,event_date,event_time,status,quoted_total,advance_paid FROM event_bookings WHERE business_id=$1 AND customer_id=$2 ORDER BY event_date DESC LIMIT 50",[payload.businessId,payload.customerId]),
    getPool().query("SELECT id,subject,message,status,created_at FROM customer_support_tickets WHERE business_id=$1 AND customer_id=$2 ORDER BY created_at DESC LIMIT 50",[payload.businessId,payload.customerId])
   ]);
   return NextResponse.json({customer:{name:row.name,mobile:row.mobile,email:row.email,address:row.address},business:{name:row.business_name},invoices:invoices.rows,bookings:bookings.rows,tickets:tickets.rows});

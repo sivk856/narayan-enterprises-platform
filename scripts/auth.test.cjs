@@ -58,6 +58,26 @@ test('clean migrations, browser proof, replay, membership and revocation', async
       await query("UPDATE businesses SET account_status='SUSPENDED'");
       assert.equal(await auth.readSession(session),null);
       await query("UPDATE businesses SET account_status='ACTIVE'");
+      const customer = await query("INSERT INTO customers(business_id,name,mobile,email) VALUES($1,'Customer','9000000000',$2) RETURNING id",[owner.businessId,email]);
+      const id = customer.rows[0].id;
+      await query("INSERT INTO customer_accounts(business_id,customer_id,password_hash) SELECT $1,$2,password_hash FROM users",[owner.businessId,id]);
+      const login = require('../app/api/customer-portal/login/route.ts').POST;
+      const portal = require('../app/api/customer-portal/me/route.ts').GET;
+      const signed = await login(request({identifier:email,password}));
+      assert.equal(signed.status,200);
+      const customerSession = request({},signed.headers.get('set-cookie').split(';')[0]);
+      const book = require('../app/api/business/bookings/route.ts').POST;
+      for (const [day,customerId] of [[1,null],[2,id]]) {
+        const saved = await book(request({customerId,customerName:'Customer',mobile:'9000000000',
+          eventType:'Wedding',eventDate:'2030-01-0'+day,fullAddress:'Test',pincode:'123456'},
+          done.headers.get('set-cookie').split(';')[0]));
+        assert.equal(saved.status,201,await saved.text());
+      }
+      const data = await (await portal(customerSession)).json();
+      assert.equal(data.bookings.length,1);
+      await query("UPDATE businesses SET account_status='SUSPENDED'");
+      assert.equal((await portal(customerSession)).status,401);
+      await query("UPDATE businesses SET account_status='ACTIVE'");
       t.session = session;
     } else assert.equal(await auth.readSession(t.session),null);
   }

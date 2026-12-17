@@ -19,6 +19,7 @@ export async function GET() {
       SELECT
         true AS database_connected,
         (to_regclass('public.customer_accounts') IS NOT NULL AND
+         EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='event_bookings' AND column_name='customer_id') AND
          to_regclass('public.customer_support_tickets') IS NOT NULL AND
          EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='businesses' AND column_name='account_status')) AS tenant_ready,
         to_regclass('public.businesses')::text AS businesses_table,

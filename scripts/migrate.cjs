@@ -19,6 +19,7 @@ const migrations = [
   { id: '008_login_rate_limits', file: 'database/migrations/008_login_rate_limits.sql' },
   { id: '009_customer_portal', file: 'database/migrations/009_customer_portal.sql' },
   { id: '010_platform_tenant_controls', file: 'database/migrations/010_platform_tenant_controls.sql' },
+  { id: '011_booking_customer', file: 'database/migrations/011_booking_customer.sql' },
 ];
 
 function checksum(content) {

@@ -20,8 +20,16 @@ export async function POST(req:NextRequest){
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[session.businessId+":"+date+":"+(time||"ALL_DAY")]);
   const clash=await client.query("SELECT id FROM event_bookings WHERE business_id=$1 AND event_date=$2 AND COALESCE(event_time::text,'')=COALESCE($3,'') AND status<>'CANCELLED' LIMIT 1",[session.businessId,date,time]);
   if(clash.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"This date and time already has an active booking. Choose another slot."},{status:409})}
-  const r=await client.query(`INSERT INTO event_bookings(business_id,customer_name,mobile,event_type,event_date,event_time,full_address,pincode,services,assigned_staff,quoted_total,advance_paid,status)
-  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id,customer_name,mobile,event_type,event_date::text,event_time::text,full_address,pincode,services,assigned_staff,quoted_total,advance_paid,status,created_at`,[session.businessId,customer,mobile,event,date,time,address,pin,services,staff,total,advance,status]);
+  const customerId = b.customerId || null;
+  if (customerId) {
+    const match = await client.query("SELECT id FROM customers WHERE business_id=$1 AND id::text=$2 AND mobile=$3 FOR SHARE",[session.businessId,customerId,mobile]);
+    if (!match.rowCount) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({error:"Select a customer matching the booking mobile."},{status:400});
+    }
+  }
+  const r=await client.query(`INSERT INTO event_bookings(business_id,customer_name,mobile,event_type,event_date,event_time,full_address,pincode,services,assigned_staff,quoted_total,advance_paid,status,customer_id)
+  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,customer_name,mobile,event_type,event_date::text,event_time::text,full_address,pincode,services,assigned_staff,quoted_total,advance_paid,status,created_at`,[session.businessId,customer,mobile,event,date,time,address,pin,services,staff,total,advance,status,customerId]);
   await client.query("INSERT INTO audit_logs(business_id,user_id,action,entity_type,entity_id) VALUES($1,$2,'BOOKING_CREATED','EVENT_BOOKING',$3)",[session.businessId,session.userId,r.rows[0].id]);
   await client.query("COMMIT");return NextResponse.json({booking:r.rows[0]},{status:201});
  }catch(e){await client.query("ROLLBACK");console.error("booking create failed",e);return NextResponse.json({error:"Could not save booking."},{status:503})}finally{client.release()}
