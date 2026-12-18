@@ -1,3 +1,4 @@
+import {canReadBusinessModule} from "../../../../lib/business-access";
 import {NextRequest,NextResponse} from "next/server";
 import {getPool} from "../../../../lib/db";
 import {readSession} from "../../../../lib/auth";
@@ -6,6 +7,8 @@ export const runtime="nodejs";
 export async function GET(req:NextRequest){
   const session=await readSession(req);
   if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
+ if(!canReadBusinessModule(session.role,"stock-adjustments"))return NextResponse.json({error:"Permission denied."},{status:403,headers:{"Cache-Control":"no-store"}});
+
   try{
     const result=await getPool().query(
       `SELECT a.id,a.product_id,p.name AS product_name,a.adjustment_type,a.quantity,a.reason,a.stock_before,a.stock_after,a.created_at

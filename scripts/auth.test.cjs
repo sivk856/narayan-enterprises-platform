@@ -98,8 +98,43 @@ test('clean migrations, browser proof, replay, membership and revocation', async
       await query("UPDATE customer_accounts SET session_version=session_version+1 WHERE customer_id=$1",[id]);
       assert.equal((await portal(customerSession)).status,401);
       assert.equal((await ticket(request(issue,cookieHeader))).status,401);
+      const report = require('../app/api/business/reports/route.ts').GET;
+      const product = require('../app/api/business/products/route.ts').GET;
+      const refunds = require('../app/api/business/refunds/route.ts').GET;
+      const invoices = require('../app/api/business/invoices/route.ts').GET;
+      const purchases = require('../app/api/business/purchases/route.ts').GET;
+      const invoke = (handler,cookie) => handler(new NextRequest('https://example.invalid/api/business',{headers:{cookie}}));
+      const ownerCookie = done.headers.get('set-cookie').split(';')[0];
+      await query("INSERT INTO products(business_id,name,selling_price,purchase_price) VALUES($1,'Local product',100,70),($2,'Remote product',200,110)",[owner.businessId,other]);
+      assert.equal((await invoke(report,ownerCookie)).status,200);
+      const setRole = role=>query("UPDATE memberships SET role=$1 WHERE user_id=$2 AND business_id=$3",[role,owner.userId,owner.businessId]);
+      await setRole('CASHIER');
+      for (const route of [report,refunds,purchases]) assert.equal((await invoke(route,ownerCookie)).status,403);
+      const cashierProducts = await (await invoke(product,ownerCookie)).json();
+      assert.equal(cashierProducts.products.length,1);
+      assert.equal(cashierProducts.products[0].name,'Local product');
+      assert.equal(cashierProducts.products[0].purchase_price,null);
+      assert.equal((await invoke(invoices,ownerCookie)).status,200);
+      await setRole('EMPLOYEE');
+      assert.equal((await invoke(report,ownerCookie)).status,403);
+      assert.equal((await invoke(invoices,ownerCookie)).status,403);
+      assert.equal((await invoke(purchases,ownerCookie)).status,200);
+      await setRole('ADMIN');
+      assert.equal((await invoke(refunds,ownerCookie)).status,200);
+      await setRole('OWNER');
       t.session = session;
-    } else assert.equal(await auth.readSession(t.session),null);
+    } else {
+      assert.equal(await auth.readSession(t.session),null);
+      const login = require('../app/api/auth/login/route.ts').POST;
+      const signed = await login(request({identity:email,password}));
+      assert.equal(signed.status,200);
+      const cookie = signed.headers.get('set-cookie').split(';')[0];
+      const revoke = require('../app/api/auth/logout-all/route.ts').POST;
+      assert.equal((await revoke(request({},cookie))).status,200);
+      assert.equal(await auth.readSession(request({},cookie)),null);
+      assert.equal((await revoke(request({},cookie))).status,401);
+      assert.equal((await query("SELECT count(*)::int AS n FROM audit_logs WHERE action='SESSIONS_REVOKED'")).rows[0].n,1);
+    }
   }
 });
 

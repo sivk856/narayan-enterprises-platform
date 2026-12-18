@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {canReadBusinessModule,dashboardModules} from "../../lib/business-access";
 
 type Me = { authenticated: boolean; user?: { fullName: string }; businessId?: string; role?: string; isSuperAdmin?: boolean };
 const groups = [
@@ -38,6 +39,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError,setLogoutError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -59,10 +61,25 @@ export default function Dashboard() {
     finally { router.replace("/login"); }
   }
 
+  async function logoutAll() {
+    if (!window.confirm("Sign out of all your business sessions on every device?")) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/auth/logout-all", {method:"POST"});
+      if (!response.ok) throw new Error();
+      router.replace("/login");
+    } catch {
+      setLogoutError("Could not sign out of all devices. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   if (loading) return <main className="dashboard-shell"><section className="dashboard-loading" aria-live="polite"><span className="loading-mark">N</span><h1>Preparing your workspace</h1><p>Checking your secure session…</p></section></main>;
   if (error || !me) return <main className="dashboard-shell"><section className="dashboard-loading"><h1>Workspace unavailable</h1><p className="status-error" role="alert">{error || "Please sign in to continue."}</p><Link className="button button-primary" href="/login">Return to sign in</Link></section></main>;
 
-  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== "/admin" || me.isSuperAdmin) })).filter((group) => group.items.length > 0);
+  const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href === "/admin" ? me.isSuperAdmin : dashboardModules[item.href] ? canReadBusinessModule(me.role || "", dashboardModules[item.href]) : true) })).filter((group) => group.items.length > 0);
   const totalModules = visibleGroups.reduce((total, group) => total + group.items.length, 0);
   return (
     <main className="dashboard-shell">
@@ -72,6 +89,7 @@ export default function Dashboard() {
       </header>
 
       <div className="dashboard-content">
+        <div><button className="signout-button" onClick={logoutAll} disabled={loggingOut}>Sign out all devices</button>{logoutError && <p role="alert" className="status-error">{logoutError}</p>}</div>
         <section className="dashboard-welcome">
           <div className="welcome-copy">
             <span className="dashboard-eyebrow"><span className="status-dot" /> AUTHENTICATED WORKSPACE</span>

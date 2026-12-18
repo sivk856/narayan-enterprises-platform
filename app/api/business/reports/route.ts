@@ -1,3 +1,4 @@
+import {canReadBusinessModule} from "../../../../lib/business-access";
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../../../lib/db";
 import { readSession } from "../../../../lib/auth";
@@ -9,6 +10,8 @@ function validDate(value: string) { return /^\d{4}-\d{2}-\d{2}$/.test(value); }
 export async function GET(req: NextRequest) {
   const session = await readSession(req);
   if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+ if(!canReadBusinessModule(session.role,"reports"))return NextResponse.json({error:"Permission denied."},{status:403});
+
   const now = new Date();
   const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
   const from = req.nextUrl.searchParams.get("from") || defaultFrom;

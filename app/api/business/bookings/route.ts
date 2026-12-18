@@ -1,3 +1,4 @@
+import {canReadBusinessModule} from "../../../../lib/business-access";
 import {NextRequest,NextResponse} from "next/server";
 import {getPool} from "../../../../lib/db";
 import {readSession} from "../../../../lib/auth";
@@ -5,6 +6,8 @@ export const runtime="nodejs";
 const statuses=["PENDING","CONFIRMED","COMPLETED","CANCELLED"];
 export async function GET(req:NextRequest){
  const session=await readSession(req);if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
+ if(!canReadBusinessModule(session.role,"bookings"))return NextResponse.json({error:"Permission denied."},{status:403,headers:{"Cache-Control":"no-store"}});
+
  try{const r=await getPool().query("SELECT id,customer_name,mobile,event_type,event_date::text,event_time::text,full_address,pincode,services,assigned_staff,quoted_total,advance_paid,status,created_at FROM event_bookings WHERE business_id=$1 ORDER BY event_date DESC,event_time DESC NULLS LAST LIMIT 300",[session.businessId]);return NextResponse.json({bookings:r.rows})}
  catch(e){console.error("booking list failed",e);return NextResponse.json({error:"Could not load bookings. Check database setup."},{status:503})}
 }
