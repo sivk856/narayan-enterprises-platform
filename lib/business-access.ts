@@ -11,6 +11,7 @@ const readers: Record<string, readonly string[]> = {
   reports: [],
   "stock-adjustments": ["EMPLOYEE"],
   suppliers: ["EMPLOYEE"],
+  staff: [],
 };
 
 export function canReadBusinessModule(role: string, module: keyof typeof readers): boolean {
@@ -33,4 +34,5 @@ export const dashboardModules: Record<string, string> = {
   "/refunds": "refunds",
   "/reports": "reports",
   "/suppliers": "suppliers",
+  "/staff": "staff",
 };

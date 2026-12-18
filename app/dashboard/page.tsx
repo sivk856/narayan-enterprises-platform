@@ -19,6 +19,7 @@ const groups = [
     { label: "Expenses", href: "/expenses", icon: "📊", detail: "Record operating expenses" },
     { label: "Refunds & returns", href: "/refunds", icon: "↩️", detail: "Manage customer returns" },
     { label: "Business reports", href: "/reports", icon: "📈", detail: "Review business summaries" },
+    { label: "Staff", href: "/staff", icon: "👤", detail: "Review roles and team access" },
     { label: "Super Admin", href: "/admin", icon: "🛡️", detail: "Platform administration" },
   ]},
   { title: "Other workspaces", description: "Additional tools and experiences in the platform.", items: [
