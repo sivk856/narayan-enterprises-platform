@@ -14,7 +14,7 @@ export async function GET(req:NextRequest){
   if(!email||email!==allowed)return NextResponse.json({error:"Super admin access denied."},{status:403});
   const [summary,tenants,users,activity]=await Promise.all([
    pool.query(`SELECT (SELECT COUNT(*) FROM businesses)::int AS businesses,(SELECT COUNT(*) FROM users WHERE is_active=true)::int AS active_users,(SELECT COUNT(*) FROM memberships)::int AS memberships,(SELECT COUNT(*) FROM customers)::int AS customers,(SELECT COUNT(*) FROM products)::int AS products,(SELECT COUNT(*) FROM invoices)::int AS invoices,(SELECT COUNT(*) FROM event_bookings)::int AS bookings`),
-   pool.query(`SELECT b.id,b.name,b.slug,b.created_at,
+   pool.query(`SELECT b.id,b.name,b.slug,b.created_at,b.account_status,b.subscription_plan,b.suspended_at,b.suspension_reason,
     (SELECT COUNT(*)::int FROM memberships m WHERE m.business_id=b.id) AS members,
     (SELECT COUNT(*)::int FROM customers c WHERE c.business_id=b.id) AS customers,
     (SELECT COUNT(*)::int FROM products p WHERE p.business_id=b.id) AS products

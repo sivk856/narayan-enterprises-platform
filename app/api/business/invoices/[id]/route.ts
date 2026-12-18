@@ -1,9 +1,12 @@
+import {canReadBusinessModule} from "../../../../../lib/business-access";
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../../../../lib/db";
 import { readSession } from "../../../../../lib/auth";
 export const runtime="nodejs";
 export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}){
  const session=await readSession(req);if(!session)return NextResponse.json({error:"Sign in required."},{status:401});
+ if(!canReadBusinessModule(session.role,"invoices"))return NextResponse.json({error:"Permission denied."},{status:403,headers:{"Cache-Control":"no-store"}});
+
  const {id}=await params;
  try{
   const inv=await getPool().query(

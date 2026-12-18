@@ -1,3 +1,4 @@
+import {canReadBusinessModule} from "../../../../lib/business-access";
 import { NextRequest, NextResponse } from "next/server";
 import { getPool } from "../../../../lib/db";
 import { readSession } from "../../../../lib/auth";
@@ -9,6 +10,8 @@ type ReturnItem = { invoiceItemId: string; quantity: number };
 export async function GET(req: NextRequest) {
   const s = await readSession(req);
   if (!s) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+ if(!canReadBusinessModule(s.role,"refunds"))return NextResponse.json({error:"Permission denied."},{status:403,headers:{"Cache-Control":"no-store"}});
+
   try {
     const r = await getPool().query(
       `SELECT r.id,r.invoice_id,r.amount,r.method,r.reference,r.reason,r.created_at,
