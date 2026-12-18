@@ -18,3 +18,7 @@ The authentication upgrade adds Google OAuth, email OTP signup, email OTP sign-i
 Apply database migrations in order using `npm run db:migrate` after deploying the code and configuring `DATABASE_URL`. Migration `006_email_otp_auth.sql` adds OTP challenge storage and email verification state.
 
 Security notes: OTPs expire after 10 minutes, are HMAC-hashed at rest, and have per-email request and attempt limits. Never commit provider secrets or send them in chat. Google OAuth sign-in matches a verified Google email to an existing active business membership; first-time Google users must complete the email-verified business signup flow.
+
+## Privacy-safe sample workspace
+
+Visit `/demo` for a read-only inventory and invoice example. It uses fictional in-memory records, no browser storage, no account, and no database calls. Do not put real personal details in the public demo or repository. Actual authentication and private business modules remain separate. Google sign-in is shown as unavailable when its required configuration is absent; no credentials are exposed by the provider status endpoint.

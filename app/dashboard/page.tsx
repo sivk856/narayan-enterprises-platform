@@ -36,6 +36,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -74,7 +75,7 @@ export default function Dashboard() {
         <section className="dashboard-welcome">
           <div className="welcome-copy">
             <span className="dashboard-eyebrow"><span className="status-dot" /> AUTHENTICATED WORKSPACE</span>
-            <p className="welcome-kicker">YOUR BUSINESS, IN ONE PLACE</p>
+
             <h1>Welcome back, <span>{me.user?.fullName || "Business owner"}</span></h1>
             <p className="welcome-description">A clear view of your everyday operations, finance and business tools.</p>
             <div className="welcome-meta"><span className="role-chip">{me.role || "Member"}</span><span className="secure-note">🔒 Secure session</span></div>
@@ -88,11 +89,12 @@ export default function Dashboard() {
           <div className="overview-item"><span className="overview-icon">🔐</span><span><strong>{me.role || "Member"}</strong><small>Current access role</small></span></div>
         </section>
 
-        {groups.map((group, index) => (
+        <label className="demo-search dashboard-search">Find a workspace<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search modules"/></label>
+        {groups.filter(group=>group.items.some(item=>(item.label+" "+item.detail).toLowerCase().includes(query.trim().toLowerCase()))).map((group) => (
           <section className="dashboard-section" key={group.title}>
-            <div className="dashboard-section-heading"><div><p className="section-kicker">WORKSPACE {String(index + 1).padStart(2, "0")}</p><h2>{group.title}</h2><p>{group.description}</p></div><span className="section-total">{String(group.items.length).padStart(2, "0")} MODULES</span></div>
+            <div className="dashboard-section-heading"><div><h2>{group.title}</h2><p>{group.description}</p></div></div>
             <div className="dashboard-module-grid">
-              {group.items.map((item) => (
+              {group.items.filter(item=>(item.label+" "+item.detail).toLowerCase().includes(query.trim().toLowerCase())).map((item) => (
                 <Link className="dashboard-module-card" href={item.href} key={item.href}>
                   <span className="dashboard-module-icon" aria-hidden="true">{item.icon}</span>
                   <span className="dashboard-module-copy"><strong>{item.label}</strong><small>{item.detail}</small></span>
@@ -103,6 +105,7 @@ export default function Dashboard() {
           </section>
         ))}
 
+        {!groups.some(group=>group.items.some(item=>(item.label+" "+item.detail).toLowerCase().includes(query.trim().toLowerCase())))&&<p className="muted" role="status">No matching workspaces.</p>}
         <aside className="dashboard-notice"><span className="notice-icon">i</span><p><strong>Development environment.</strong> Use sample records only until database migrations, access controls, backups, recovery and production checks are verified.</p></aside>
       </div>
       <footer className="dashboard-footer"><span>© {new Date().getFullYear()} M/S Narayan Enterprises</span><span>Business workspace · Development preview</span></footer>

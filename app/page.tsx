@@ -38,7 +38,7 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/signup">Create your workspace <span aria-hidden="true">→</span></Link>
-              <Link className="button button-quiet" href="/login">I already have an account</Link>
+              <Link className="button button-quiet" href="/demo">Explore sample demo</Link>
             </div>
             <p className="hero-note">Mobile-friendly today. Built to grow with your business.</p>
           </div>
@@ -58,18 +58,18 @@ export default function Home() {
         <section className="modules-section" aria-labelledby="modules-title">
           <div className="section-intro">
             <div>
-              <p className="section-kicker">YOUR WORKSPACE</p>
+
               <h2 id="modules-title">Explore your modules</h2>
               <p className="section-description">Choose a workspace to continue. Preview labels identify features still under development.</p>
             </div>
-            <span className="module-count">09 workspaces</span>
+
           </div>
 
           <div className="module-grid">
             {modules.map((module) => (
               <article className="module-card" key={module.name}>
                 <div className="module-card-top">
-                  <span className="module-number">MODULE {module.number}</span>
+
                   <span className={module.status === "Preview" ? "module-status status-preview" : "module-status status-core"}>{module.status}</span>
                 </div>
                 <h3>{module.name}</h3>
