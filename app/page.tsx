@@ -4,7 +4,7 @@ const modules = [
   { name: "Business Management", description: "Customers, inventory, billing, purchases and business reports.", href: "/business", status: "Core workspace", number: "01" },
   { name: "Wedding & Event Booking", description: "Manage event enquiries, service details, schedules and advances.", href: "/bookings", status: "Booking module", number: "02" },
   { name: "Customer Portal", description: "A preview of the customer account and service journey.", href: "/business", status: "Preview", number: "03" },
-  { name: "WhatsApp SaaS", description: "Messaging workflows and reply-rule workspace preview.", href: "/whatsapp", status: "Preview", number: "04" },
+  { name: "WhatsApp SaaS", description: "Explore the isolated messaging inbox, templates, automation and assistant demo.", href: "/whatsapp", status: "Preview", number: "04" },
   { name: "News & Blogging", description: "Plan and manage article content in one workspace.", href: "/news", status: "Preview", number: "05" },
   { name: "Online Tools Hub", description: "Useful business calculators and everyday utility tools.", href: "/tools", status: "Preview", number: "06" },
   { name: "Marketing Automation", description: "Campaign planning and publishing calendar preview.", href: "/marketing", status: "Preview", number: "07" },

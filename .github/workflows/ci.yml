@@ -33,8 +33,29 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
+      - name: Demo security and logic tests
+        run: npm test
+
       - name: Production build
         run: npm run build
+        env:
+          JWT_SECRET: ci-only-not-for-production-0123456789abcdef
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+
+      - name: Install browser for interaction tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Runtime, browser and responsive tests
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3035 > /tmp/narayan-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3035/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node --test scripts/demo-http.test.cjs
+          node scripts/demo-browser.cjs
         env:
           JWT_SECRET: ci-only-not-for-production-0123456789abcdef
           DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
