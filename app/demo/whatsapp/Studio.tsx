@@ -81,7 +81,7 @@ export default function Studio(){
     addMessage(selected,"Team",body);setDraft("");setAttachment("Text");record("Sample reply added. Nothing was transmitted.");
   }
   return <main className="wa-shell">
-    <header className="wa-top"><Link className="brand" href="/demo" prefetch={false}><span className="brand-mark">N</span><span><strong>Narayan Enterprises</strong><small>Sample workspace</small></span></Link><form method="post" action="/api/demo/session"><button className="wa-secondary" name="action" value="logout">Sign out</button></form></header>
+    <header className="wa-top"><Link className="brand" href="/demo" prefetch={false}><span className="brand-mark">N</span><span><strong>Narayan Enterprises</strong><small>Demo admin</small></span></Link><form method="post" action="/api/demo/session"><button className="wa-secondary" name="action" value="logout">Sign out</button></form></header>
     <div className="wa-layout">
       <aside className="wa-sidebar"><div className="wa-side-title"><span className="wa-logo" aria-hidden="true">W</span><div><strong>WhatsApp Studio</strong><small>Simulation only</small></div></div>
         <nav aria-label="WhatsApp workspace">{sections.map(s=><button key={s} className={section===s?"wa-nav active":"wa-nav"} aria-current={section===s?"page":undefined} onClick={()=>change(s)}>{s}</button>)}</nav>

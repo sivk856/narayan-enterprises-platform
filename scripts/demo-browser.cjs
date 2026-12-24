@@ -9,7 +9,7 @@ const assert=require("node:assert/strict");
  const base=process.env.TEST_BASE_URL||"http://127.0.0.1:3035";
  await page.goto(base+"/whatsapp");
  await page.getByRole("heading",{name:"Sign in to the demo"}).waitFor();
- await page.getByRole("button",{name:"Sign in to sample workspace"}).click();
+ await page.getByRole("button",{name:"Sign in as demo admin"}).click();
  await page.getByRole("heading",{name:"Overview",exact:true}).waitFor();
  assert.equal(new URL(page.url()).pathname,"/demo/whatsapp");
  const nav=name=>page.getByRole("navigation",{name:"WhatsApp workspace"}).getByRole("button",{name,exact:true}).click();
@@ -61,7 +61,44 @@ const assert=require("node:assert/strict");
  await page.getByRole("heading",{name:"Sign in to the demo"}).waitFor();
  await page.goto(base+"/demo/whatsapp");
  await page.getByRole("heading",{name:"Sign in to the demo"}).waitFor();
+ await page.getByRole("button",{name:"Sign in as demo customer"}).click();
+ await page.getByRole("heading",{name:"My customer dashboard",exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,"/demo/customer");
+ await page.getByText("DEMO-ORD-001",{exact:true}).waitFor();
+ assert.equal(await page.getByText("DEMO-ORD-002",{exact:true}).count(),0);
+ await page.getByRole("button",{name:"My invoices",exact:true}).click();
+ await page.getByText("DEMO-INV-001",{exact:true}).waitFor();
+ assert.equal(await page.getByText("DEMO-INV-002",{exact:true}).count(),0);
+ await page.getByRole("button",{name:"Catalog",exact:true}).click();
+ await page.getByRole("button",{name:"Create sample order",exact:true}).first().click();
+ await page.getByText("DEMO-DRAFT-001",{exact:true}).waitFor();
+ for(const width of [390,768,1024]){
+  await page.setViewportSize({width,height:844});
+  for(const tab of ["My orders","My invoices","Catalog","My account"]){
+   await page.getByRole("button",{name:tab,exact:true}).click();
+   const sizes=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
+   assert.ok(sizes.scroll<=sizes.width+2,"customer "+tab+" overflow at "+width+": "+JSON.stringify(sizes));
+  }
+ }
+ await page.goto(base+"/demo/whatsapp");
+ await page.getByText("This panel requires the other demo role. Sign in with the matching account below.",{exact:true}).waitFor();
+ await page.getByRole("button",{name:"Sign in as demo admin"}).click();
+ await page.getByRole("heading",{name:"Overview",exact:true}).waitFor();
+ await page.goto(base+"/demo");
+ await page.getByRole("heading",{name:"Admin dashboard",exact:true}).waitFor();
+ await page.getByRole("button",{name:"Orders",exact:true}).click();
+ await page.getByText("DEMO-ORD-002",{exact:true}).waitFor();
+ for(const width of [390,768,1024]){
+  await page.setViewportSize({width,height:844});
+  for(const tab of ["Inventory","Orders","Invoices","Customers"]){
+   await page.getByRole("button",{name:tab,exact:true}).click();
+   const sizes=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
+   assert.ok(sizes.scroll<=sizes.width+2,"admin "+tab+" overflow at "+width+": "+JSON.stringify(sizes));
+  }
+ }
+ await page.getByRole("button",{name:"Sign out / Switch role",exact:true}).click();
+ await page.getByRole("heading",{name:"Sign in to the demo"}).waitFor();
  assert.deepEqual(errors,[]);
- console.log("PASS browser: login, rule, agent, inbox PDF preview, opt-out, template draft, campaign eligibility, API setup, 24 responsive tab checks, logout.");
+ console.log("PASS browser: login, rule, agent, inbox PDF preview, opt-out, template draft, campaign eligibility, API setup, 48 responsive tab checks, separate roles, own records, sample draft, switching and logout.");
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

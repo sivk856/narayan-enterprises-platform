@@ -38,7 +38,7 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/signup">Create your workspace <span aria-hidden="true">→</span></Link>
-              <Link className="button button-quiet" href="/demo">Explore sample demo</Link>
+              <Link className="button button-quiet" href="/demo/sign-in">Explore sample demo</Link>
             </div>
             <p className="hero-note">Mobile-friendly today. Built to grow with your business.</p>
           </div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createDemoSession, DEMO_COOKIE, DEMO_TTL } from "../../../../lib/demo-session";
+import { authenticateDemo, createDemoSession, demoDestination, DEMO_COOKIE, DEMO_TTL } from "../../../../lib/demo-session";
 
 export const runtime = "nodejs";
 function redirect(path: string) {
@@ -24,16 +24,15 @@ export async function POST(req: NextRequest) {
     response.cookies.set(DEMO_COOKIE, "", { ...cookie, maxAge: 0 });
     return response;
   }
-  // Public sample identity: never accepted by real business authentication.
-  const next = form?.get("next") === "whatsapp" ? "/demo/whatsapp" : "/demo";
-  if (form?.get("account") !== "sample" || form.get("code") !== "demo") {
-    return redirect("/demo/sign-in?error=invalid" + (next.endsWith("whatsapp") ? "&next=whatsapp" : ""));
-  }
+  // The submitted public credentials determine the role; never trust route/query/form role claims.
+  const next = form?.get("next") === "whatsapp" ? "whatsapp" : form?.get("next") === "customer" ? "customer" : "overview";
+  const identity=authenticateDemo(form?.get("account"),form?.get("code"));
+  if (!identity) return redirect("/demo/sign-in?error=invalid&next="+next);
   try {
-    const response = redirect(next);
-    response.cookies.set(DEMO_COOKIE, await createDemoSession(), { ...cookie, maxAge: DEMO_TTL });
+    const response = redirect(demoDestination(identity,next));
+    response.cookies.set(DEMO_COOKIE, await createDemoSession(identity), { ...cookie, maxAge: DEMO_TTL });
     return response;
   } catch {
-    return redirect("/demo/sign-in?error=unavailable" + (next.endsWith("whatsapp") ? "&next=whatsapp" : ""));
+    return redirect("/demo/sign-in?error=unavailable&next="+next);
   }
 }
