@@ -1,0 +1,56 @@
+name: Narayan owner APK
+on:
+  push:
+    branches: [android/owner-launcher]
+    paths: ['owner-android/**', '.github/workflows/owner-android.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify test APK
+        working-directory: owner-android
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          if [[ ! -f "$JAR" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.narayan.owner" android:versionCode="1" android:versionName="1.0">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Narayan Enterprises" android:allowBackup="false" android:theme="@android:style/Theme.NoDisplay" android:icon="@drawable/logo">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+          mkdir -p res/drawable classes
+          cat > res/drawable/logo.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#142622" android:pathData="M0,0 H108 V108 H0 Z"/>
+            <path android:fillColor="#D8F09C" android:pathData="M30,75 V33 H39 L57,58 V33 H66 V75 H57 L39,50 V75 Z M71,66 H80 V75 H71 Z"/>
+          </vector>
+          XML
+          aapt2 compile --dir res -o resources.zip
+          aapt2 link -I "$JAR" --manifest AndroidManifest.xml -o raw.apk resources.zip
+          javac -source 8 -target 8 -bootclasspath "$JAR" -d classes MainActivity.java
+          d8 --min-api 24 --lib "$JAR" --output . classes/in/narayan/owner/MainActivity.class
+          zip -q raw.apk classes.dex
+          zipalign -f 4 raw.apk aligned.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Narayan Test"
+          apksigner sign --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:android --out Narayan-Owner.apk aligned.apk
+          apksigner verify --verbose Narayan-Owner.apk
+          aapt dump badging Narayan-Owner.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Narayan-Owner
+          path: owner-android/Narayan-Owner.apk
+          if-no-files-found: error
