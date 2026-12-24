@@ -7,7 +7,7 @@ function load(name){
  const mod={exports:{}};new Function("require","module","exports",code)(require,mod,mod.exports);return mod.exports;
 }
 const {matchReply,optedOut,canSimulateCampaign,previewAgent,renderTemplate}=load("lib/whatsapp-demo.ts");
-const {createDemoSession,verifyDemoSession}=load("lib/demo-session.ts");
+const {authenticateDemo,createDemoSession,verifyDemoSession,demoDestination}=load("lib/demo-session.ts");
 const {SignJWT,jwtVerify}=require("jose");
 const {createHmac}=require("node:crypto");
 const rule={id:"r",keyword:"book",reply:"Demo booking reply",enabled:true};
@@ -20,15 +20,39 @@ test("only consented sample contacts and approved samples are eligible",()=>{ass
 test("template preview replaces sample name",()=>assert.equal(renderTemplate(tmpl,contact),"Hi Sample A"));
 test("agent routes escalation, opt-out, and fallback to team",()=>{for(const message of ["human agent","STOP","unmatched"])assert.equal(previewAgent(message,[rule],"Hours 10–6","Fallback").handover,true)});
 test("agent answers configured rules and knowledge",()=>{assert.deepEqual(previewAgent("book event",[rule],"Hours 10–6","Fallback"),{text:rule.reply,handover:false});assert.equal(previewAgent("opening hours",[],"Hours 10–6","Fallback").text,"Hours 10–6")});
-test("demo session is signed, narrow in scope and distinct from business JWT",async()=>{
+test("only public sample credentials select their corresponding role",()=>{
+ const admin=authenticateDemo("demo-admin","AdminDemo2026"),customer=authenticateDemo("demo-user","UserDemo2026");
+ assert.deepEqual(admin,{account:"demo-admin",role:"admin"});
+ assert.deepEqual(customer,{account:"demo-user",role:"customer"});
+ assert.equal(authenticateDemo("demo-user","AdminDemo2026"),null);
+ assert.equal(authenticateDemo("sample","demo"),null);
+ assert.equal(demoDestination(customer,"whatsapp"),"/demo/customer");
+ assert.equal(demoDestination(admin,"https://invalid.example"),"/demo");
+});
+test("demo session is signed, narrow in scope, role-bound and distinct from business JWT",async()=>{
  process.env.JWT_SECRET="unit-test-only-secret-not-for-production-123456789";
- const token=await createDemoSession();assert.equal(await verifyDemoSession(token),true);
- assert.equal(await verifyDemoSession(),false);assert.equal(await verifyDemoSession(token+"x"),false);
+ const identity={account:"demo-admin",role:"admin"};
+ const token=await createDemoSession(identity);assert.deepEqual(await verifyDemoSession(token),identity);
+ const customer={account:"demo-user",role:"customer"};
+ assert.deepEqual(await verifyDemoSession(await createDemoSession(customer)),customer);
+ await assert.rejects(createDemoSession({account:"demo-user",role:"admin"}));
+ assert.equal(await verifyDemoSession(),null);assert.equal(await verifyDemoSession(token+"x"),null);
  const business=await new SignJWT({userId:"u",businessId:"b",role:"OWNER",fullName:"Sample"}).setProtectedHeader({alg:"HS256"}).setIssuedAt().setExpirationTime("1h").sign(Buffer.from(process.env.JWT_SECRET));
- assert.equal(await verifyDemoSession(business),false);
+ assert.equal(await verifyDemoSession(business),null);
  await assert.rejects(jwtVerify(token,Buffer.from(process.env.JWT_SECRET)));
  const audience="narayan-synthetic-demo",key=createHmac("sha256",process.env.JWT_SECRET).update(audience).digest();
- const expired=await new SignJWT({scope:"synthetic-only"}).setProtectedHeader({alg:"HS256"}).setAudience(audience).setIssuer(audience).setIssuedAt().setExpirationTime(Math.floor(Date.now()/1000)-10).sign(key);
- assert.equal(await verifyDemoSession(expired),false);
- delete process.env.JWT_SECRET;assert.equal(await verifyDemoSession(token),false);await assert.rejects(createDemoSession());
+ const signed=(payload,subject,expiry)=>new SignJWT(payload).setSubject(subject).setProtectedHeader({alg:"HS256"}).setAudience(audience).setIssuer(audience).setIssuedAt().setExpirationTime(expiry).sign(key);
+ assert.equal(await verifyDemoSession(await signed({scope:"synthetic-only",demoRole:"admin"},"demo-admin",Math.floor(Date.now()/1000)-10)),null);
+ assert.equal(await verifyDemoSession(await signed({scope:"synthetic-only",demoRole:"admin"},"demo-user","1h")),null);
+ assert.equal(await verifyDemoSession(await signed({scope:"synthetic-only"},"demo-admin","1h")),null);
+ delete process.env.JWT_SECRET;assert.equal(await verifyDemoSession(token),null);await assert.rejects(createDemoSession(identity));
+});
+test("customer projection exposes only own sample orders/invoices and no inventory stock",()=>{
+ const {adminDemoRecords,customerDemoRecords}=load("lib/demo-records.ts");
+ const customer=customerDemoRecords("demo-user"),admin=adminDemoRecords();
+ assert.equal(admin.orders.length,2);assert.equal(customer.orders.length,1);assert.equal(customer.orders[0].id,"DEMO-ORD-001");
+ assert.equal(customer.invoices.length,1);assert.equal(customer.invoices[0].id,"DEMO-INV-001");
+ assert.ok(customer.products.every(p=>!("stock" in p)));
+ assert.doesNotMatch(JSON.stringify(customer),/sample-b|Sample customer B|DEMO-ORD-002|DEMO-INV-002/);
+ assert.throws(()=>customerDemoRecords("demo-admin"));
 });

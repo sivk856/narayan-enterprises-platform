@@ -25,3 +25,10 @@ Baseline: main `da643d2`; separately preserved verified-auth integration branch 
 | Google OAuth | Blocked | Real client secret; verify provider callback and consent |
 | WhatsApp Cloud API & live AI | Blocked | Approved provider infrastructure, encrypted credential storage, signed webhook and verified consent; no real send or paid activation |
 | Other master prompt modules | Pending | Module-by-module audit, implementation and evidence |
+
+## 24 Dec 2026 — two-role demo accounts
+- Public sample sign-in now offers two distinct fictional accounts: `demo-user` (customer) and `demo-admin` (admin), with public passwords displayed on the dedicated demo page. Old role-less demo cookies and legacy `sample/demo` login are intentionally rejected.
+- Role is selected exclusively from the matched credentials, signed into the isolated session, and validated against the account on every protected demo page. The requested destination cannot elevate privileges. Neither identity authenticates to the real business system, even if its cookie is renamed.
+- Customer records are projected on the server to the account's own fictional order/invoice only. Catalog previews omit stock levels. Customers can create sample order drafts locally; no real order, payment, message or record is saved. Admin can browse fictional inventory, all sample orders/invoices/customers and the already-tested WhatsApp Studio.
+- Both accounts can be tried through /demo/sign-in; sign out to switch. No real user account, database migration, environment key or paid service is created. Production data is unchanged.
+- Automated tests cover public credential matching, role/session binding, server-side record projection, login/logout, unauthorized URLs and actual business API denial. CI browser suite also covers all existing WhatsApp flows plus both role dashboards and sample draft creation, 390/768/1024px layouts.
